@@ -512,7 +512,7 @@
   <div class="sheet-actions">
     <button class="btn ghost" id="setClose" style="flex:1;">تم</button>
   </div>
-  <div style="text-align:center;color:var(--ink3);font-size:11px;margin-top:10px;">التقويم الهجري · أم القرى — الإصدار ٤٫٥</div>
+  <div style="text-align:center;color:var(--ink3);font-size:11px;margin-top:10px;">التقويم الهجري · أم القرى — الإصدار ٤٫٦</div>
 </div>
 
 <!-- Prayer-times settings sheet -->
@@ -721,13 +721,16 @@ const Pray=(function(){
 const PR_ROWS=[['الفجر','fajr'],['الشروق','sunrise'],['الظهر','dhuhr'],['العصر','asr'],['المغرب','maghrib'],['العشاء','isha']];
 function fmtPray(h){if(h==null||isNaN(h))return '—';h=((h%24)+24)%24;let mm=Math.round(h*60);let H=Math.floor(mm/60)%24;let M=mm%60;const am=H<12;let h12=H%12;if(h12===0)h12=12;return arNum(h12)+':'+arNum(String(M).padStart(2,'0'))+' '+(am?'ص':'م');}
 function prayCoords(){if(S.prCity==='gps')return{lat:S.prLat,lng:S.prLng,n:'موقعي'};if(S.prCity==='custom')return{lat:S.prLat,lng:S.prLng,n:'إحداثيات مخصّصة'};const c=Pray.CITIES[S.prCity]||Pray.CITIES.abha;return{lat:c.lat,lng:c.lng,n:c.n};}
-function tzFor(y,m,d){return -(new Date(y,m,d,12,0,0)).getTimezoneOffset()/60;}
+/* Saudi preset cities are always UTC+3 (no DST), even if the phone's time zone differs (e.g. while travelling).
+   GPS / custom coordinates follow the device time zone. */
+function tzFor(y,m,d){if(S.prCity!=='gps'&&S.prCity!=='custom')return 3;return -(new Date(y,m,d,12,0,0)).getTimezoneOffset()/60;}
+function cityNow(){const n=new Date();return new Date(n.getTime()+tzFor(n.getFullYear(),n.getMonth(),n.getDate())*3600000);} // read with getUTC*
 function prayerTimesFor(h,dt){const y=dt.getUTCFullYear(),m=dt.getUTCMonth(),d=dt.getUTCDate();const c=prayCoords();return Pray.times(y,m+1,d,c.lat,c.lng,tzFor(y,m,d),S.prMethod,S.prAsr,h.m===9);}
-function nextPrayer(){const now=new Date();const y=now.getFullYear(),m=now.getMonth(),d=now.getDate();const c=prayCoords();
+function nextPrayer(){const cn=cityNow();const y=cn.getUTCFullYear(),m=cn.getUTCMonth(),d=cn.getUTCDate();const c=prayCoords();
   const dt0=dayUTC(y,m,d);const h0=gregToHijri(dt0);const t=Pray.times(y,m+1,d,c.lat,c.lng,tzFor(y,m,d),S.prMethod,S.prAsr,h0.m===9);
-  const nowH=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+  const nowH=cn.getUTCHours()+cn.getUTCMinutes()/60+cn.getUTCSeconds()/3600;
   for(const [nm,k] of PR_ROWS){if(t[k]>nowH)return{key:k,name:nm,mins:Math.round((t[k]-nowH)*60)};}
-  const tm=new Date(now.getTime()+86400000);const y2=tm.getFullYear(),m2=tm.getMonth(),d2=tm.getDate();const dt2=dayUTC(y2,m2,d2);const h2=gregToHijri(dt2);
+  const dt2=new Date(dt0.getTime()+86400000);const y2=dt2.getUTCFullYear(),m2=dt2.getUTCMonth(),d2=dt2.getUTCDate();const h2=gregToHijri(dt2);
   const t2=Pray.times(y2,m2+1,d2,c.lat,c.lng,tzFor(y2,m2,d2),S.prMethod,S.prAsr,h2.m===9);
   return{key:'fajr',name:'الفجر',mins:Math.round((24-nowH+t2.fajr)*60),tomorrow:true};
 }
@@ -872,8 +875,9 @@ const cur=gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate(
 let ref=store.get('ref','hijri');                 // 'hijri' | 'greg'
 let focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate()); // anchor day (UTC)
 let selKey=null;
-let userEvents=store.get('userEvents',[]); // [{d:'YYYY-M-D', t:'title', c:'colorKey'}]
-let userLeaves=store.get('userLeaves',[]); // [{s:'YYYY-MM-DD', e:'YYYY-MM-DD', t, c}]
+const cleanTxt=v=>String(v==null?'':v).replace(/[<>]/g,''); // user text is shown via innerHTML
+let userEvents=store.get('userEvents',[]).map(u=>Object.assign({},u,{t:cleanTxt(u.t)})); // [{d:'YYYY-M-D', t:'title', c:'colorKey'}]
+let userLeaves=store.get('userLeaves',[]).map(u=>Object.assign({},u,{t:cleanTxt(u.t)})); // [{s:'YYYY-MM-DD', e:'YYYY-MM-DD', t, c}]
 let dayNotes=store.get('dayNotes',{});     // {'YYYY-M-D': 'note text'}
 const MARK_COLORS={v:'#7c4dff',b:'#0a71ba',t:'#43bda7',o:'#d9822b',r:'#c0392b'};
 function mcol(c){return MARK_COLORS[c]||MARK_COLORS.v;}
@@ -1453,7 +1457,7 @@ $('dsAddEvBtn').addEventListener('click',()=>{const r=$('dsAddRow');const show=r
   $('dsMarkColors').style.display=show?'flex':'none';
   if(show){markColorSel='v';renderMarkColors();$('dsEvTitle').focus();}});
 $('dsEvSave').addEventListener('click',()=>{
-  if(!sheetDay)return;const t=$('dsEvTitle').value.trim();if(!t){$('dsEvTitle').focus();return;}
+  if(!sheetDay)return;const t=cleanTxt($('dsEvTitle').value.trim());if(!t){$('dsEvTitle').focus();return;}
   userEvents.push({d:gkey(sheetDay.dt),t,c:markColorSel});store.set('userEvents',userEvents);
   openDay(sheetDay.h,sheetDay.dt,eventsFor(sheetDay.h,sheetDay.dt));
   render();toast('أُضيفت المناسبة');
@@ -1502,7 +1506,7 @@ function openLeaveForm(startIso){
 }
 $('lfCancel').addEventListener('click',closeSheets);
 $('lfSave').addEventListener('click',()=>{
-  const t=$('lfTitle').value.trim()||'إجازة';let s=$('lfStart').value,e=$('lfEnd').value;
+  const t=cleanTxt($('lfTitle').value.trim())||'إجازة';let s=$('lfStart').value,e=$('lfEnd').value;
   if(!s||!e){toast('حدّد تاريخ البداية والنهاية');return;}
   if(s>e){const tmp=s;s=e;e=tmp;}
   userLeaves.push({s,e,t,c:lfColor});store.set('userLeaves',userLeaves);
@@ -1803,6 +1807,18 @@ bind('optFest','fest');bind('optPay','pay');bind('optNat','nat');bind('optGreg',
 
 render();
 if(cur.y===gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate())).y)selKey=null;
+/* keep "today" and the next-prayer countdown fresh while the app stays open or comes back from background */
+(function(){
+  function dayKey(){const n=new Date();return n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate();}
+  function busy(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);}
+  function tick(){
+    if(document.hidden)return;
+    if(dayKey()!==todayKey){if(!busy())location.reload();return;}   // new day → rebuild everything
+    try{renderTodayCard();}catch(e){}
+  }
+  setInterval(tick,60000);
+  document.addEventListener('visibilitychange',tick);
+})();
 </script>
 <script src="notify.js"></script>
 </body>
