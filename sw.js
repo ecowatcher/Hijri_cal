@@ -1,7 +1,7 @@
 /* التقويم الهجري — Service Worker (network-first, auto-update)
    يجلب دائمًا أحدث نسخة من الشبكة عند توفّر الإنترنت،
    ويعود للنسخة المخزّنة فقط عند انقطاع الاتصال (أوفلاين). */
-const VERSION = 'hijri-v4.1';
+const VERSION = 'hijri-v4.6';
 const CORE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
