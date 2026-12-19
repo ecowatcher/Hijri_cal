@@ -1,0 +1,51 @@
+# Publishes the site from two branches:
+#   main → https://ecowatcher.github.io/Hijri_cal/          (what users and the Play app see)
+#   dev  → https://ecowatcher.github.io/Hijri_cal/staging/  (try changes here first)
+# One-time setup: Settings → Pages → Source: "GitHub Actions", and
+# Settings → Secrets and variables → Actions → Variables → PAGES_VIA_ACTIONS = true.
+# Until then this workflow does nothing and the old branch-based publishing keeps working.
+name: Publish site (main + staging)
+
+on:
+  push:
+    branches: [ main, dev ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: vars.PAGES_VIA_ACTIONS == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: staging-src
+        continue-on-error: true
+      - name: Assemble site
+        run: |
+          rm -rf site/.git site/.github site/tests
+          if [ -d staging-src ]; then
+            mkdir -p site/staging
+            (cd staging-src && rm -rf .git .github tests && cp -r . ../site/staging/)
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

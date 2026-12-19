@@ -1,0 +1,94 @@
+/* core.js: pure calculations (prayer times, Umm al-Qura conversion, digits). No DOM, no storage. — part of التقويم الهجري. Loaded as a classic script; shares globals with the other files. */
+"use strict";
+/* ---------- prayer times (offline astronomical engine, Umm al-Qura defaults) ---------- */
+const Pray=(function(){
+  const dtr=d=>d*Math.PI/180,rtd=r=>r*180/Math.PI;
+  const sin=d=>Math.sin(dtr(d)),cos=d=>Math.cos(dtr(d)),tan=d=>Math.tan(dtr(d));
+  const arcsin=x=>rtd(Math.asin(x)),arccos=x=>rtd(Math.acos(x)),arccot=x=>rtd(Math.atan(1/x)),arctan2=(y,x)=>rtd(Math.atan2(y,x));
+  const fix=(a,b)=>{a=a-b*Math.floor(a/b);return a<0?a+b:a;};
+  const fixAngle=a=>fix(a,360),fixHour=h=>fix(h,24);
+  function julian(y,m,d){if(m<=2){y-=1;m+=12;}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5;}
+  function sunPos(jd){const D=jd-2451545.0;const g=fixAngle(357.529+0.98560028*D);const q=fixAngle(280.459+0.98564736*D);
+    const L=fixAngle(q+1.915*sin(g)+0.020*sin(2*g));const e=23.439-0.00000036*D;
+    const decl=arcsin(sin(e)*sin(L));let RA=arctan2(cos(e)*sin(L),cos(L))/15;RA=fixHour(RA);return[decl,q/15-RA];}
+  const CITIES={
+    abha:{n:'أبها',lat:18.2164,lng:42.5053},khamis:{n:'خميس مشيط',lat:18.3000,lng:42.7300},
+    bisha:{n:'بيشة',lat:19.9764,lng:42.6008},najran:{n:'نجران',lat:17.4924,lng:44.1277},
+    jazan:{n:'جازان',lat:16.8892,lng:42.5611},baha:{n:'الباحة',lat:20.0129,lng:41.4677},
+    makkah:{n:'مكة المكرمة',lat:21.4225,lng:39.8262},madinah:{n:'المدينة المنورة',lat:24.4709,lng:39.6112},
+    riyadh:{n:'الرياض',lat:24.7136,lng:46.6753},jeddah:{n:'جدة',lat:21.5429,lng:39.1728},
+    taif:{n:'الطائف',lat:21.2854,lng:40.4198},dammam:{n:'الدمام',lat:26.4207,lng:50.0888},
+    tabuk:{n:'تبوك',lat:28.3838,lng:36.5550},buraydah:{n:'بريدة',lat:26.3260,lng:43.9750},hail:{n:'حائل',lat:27.5114,lng:41.7208}
+  };
+  const CITY_ORDER=['abha','khamis','bisha','najran','jazan','baha','makkah','madinah','riyadh','jeddah','taif','dammam','tabuk','buraydah','hail'];
+  const METHODS={
+    umalqura:{n:'أم القرى',fajr:18.5,ishaMin:90},
+    mwl:{n:'رابطة العالم الإسلامي',fajr:18,isha:17},
+    egypt:{n:'الهيئة المصرية',fajr:19.5,isha:17.5},
+    karachi:{n:'كراتشي',fajr:18,isha:18},
+    isna:{n:'أمريكا الشمالية (ISNA)',fajr:15,isha:15}
+  };
+  const METHOD_ORDER=['umalqura','mwl','egypt','karachi','isna'];
+  function times(y,m,d,lat,lng,tz,methodKey,asrKey,isRamadan){
+    const M=METHODS[methodKey]||METHODS.umalqura;
+    const asrFactor=(asrKey==='hanafi')?2:1;
+    const jdate=julian(y,m,d)-lng/(15*24);
+    const dec=t=>sunPos(jdate+t/24)[0];
+    const eqt=t=>sunPos(jdate+t/24)[1];
+    const midDay=t=>fixHour(12-eqt(t));
+    const sunAngle=(ang,t,dir)=>{const D=dec(t);const N=midDay(t);
+      const A=(-sin(ang)-sin(D)*sin(lat))/(cos(D)*cos(lat));return N+(dir==='ccw'?-1:1)*(1/15)*arccos(A);};
+    const asrT=(f,t)=>{const D=dec(t);return sunAngle(-arccot(f+tan(Math.abs(lat-D))),t,'cw');};
+    let fajr,sunrise,dhuhr,asr,sunset;
+    let t={fajr:5/24,sunrise:6/24,dhuhr:12/24,asr:13/24,sunset:18/24};
+    for(let i=0;i<3;i++){
+      fajr=sunAngle(M.fajr,t.fajr,'ccw');sunrise=sunAngle(0.833,t.sunrise,'ccw');
+      dhuhr=midDay(t.dhuhr);asr=asrT(asrFactor,t.asr);sunset=sunAngle(0.833,t.sunset,'cw');
+      t={fajr:fajr/24,sunrise:sunrise/24,dhuhr:dhuhr/24,asr:asr/24,sunset:sunset/24};
+    }
+    let maghrib=sunset;
+    let isha=(M.ishaMin!=null)?maghrib+(isRamadan?120:M.ishaMin)/60:sunAngle(M.isha,sunset/24,'cw');
+    const adj=h=>fixHour(h+tz-lng/15);
+    const o={fajr,sunrise,dhuhr,asr,maghrib,isha};for(const k in o)o[k]=adj(o[k]);
+    if(isNaN(o.fajr))o.fajr=fixHour(o.sunrise-1.5);   // high-latitude guard (never triggers in KSA)
+    if(isNaN(o.isha))o.isha=fixHour(o.maghrib+1.5);
+    return o;
+  }
+  return {times,CITIES,CITY_ORDER,METHODS,METHOD_ORDER};
+})();
+
+/* ---------- Umm al-Qura conversion via Intl ---------- */
+const fmtH=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'});
+function gregToHijri(dt){const p=Object.fromEntries(fmtH.formatToParts(dt).map(x=>[x.type,x.value]));return{d:+p.day,m:+p.month,y:+p.year};}
+const HMONTHS=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+const GMONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const WDAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const WSHORT=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+
+function dayUTC(y,m,d){return new Date(Date.UTC(y,m,d));}
+/* find gregorian Date for the 1st day of a given hijri month/year (anchor + fine search) */
+const ANCHOR=Date.UTC(2026,5,16); // 1 Muharram 1448 = 16 Jun 2026 (Umm al-Qura)
+function firstGregOfHijri(hy,hm){
+  const est=ANCHOR+Math.round(((hy-1448)*12+(hm-1))*29.530589)*86400000;
+  for(let off=-25;off<=25;off++){const dt=new Date(est+off*86400000);const h=gregToHijri(dt);
+    if(h.y===hy&&h.m===hm&&h.d===1)return dt;}
+  for(let off=-50;off<=50;off++){const dt=new Date(est+off*86400000);const h=gregToHijri(dt);
+    if(h.y===hy&&h.m===hm&&h.d===1)return dt;}
+  return new Date(est);
+}
+function buildMonth(hy,hm){
+  const g1=firstGregOfHijri(hy,hm);
+  const days=[];let dt=new Date(g1.getTime());
+  for(let i=0;i<31;i++){const h=gregToHijri(dt);if(h.y!==hy||h.m!==hm)break;
+    days.push({hd:h.d,greg:new Date(dt.getTime())});dt=new Date(dt.getTime()+86400000);}
+  return{lead:g1.getUTCDay(),days};
+}
+function buildGregMonth(gy,gm0){
+  const first=dayUTC(gy,gm0,1);
+  const days=[];let dt=new Date(first.getTime());
+  while(dt.getUTCMonth()===gm0){days.push(new Date(dt.getTime()));dt=new Date(dt.getTime()+86400000);}
+  return{lead:first.getUTCDay(),days};
+}
+
+
+function arNum(n){return String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);}
