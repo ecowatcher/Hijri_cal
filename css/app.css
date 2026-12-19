@@ -349,6 +349,19 @@
   .sheet{ max-width:760px; }
 }
 
+  /* qibla */
+  .qb-wrap{display:flex;justify-content:center;padding:14px 0 6px;}
+  .qb-dial{position:relative;width:240px;height:240px;border-radius:50%;border:2px solid var(--line);background:var(--surface2);transition:transform .15s linear;}
+  .qb-dial span{position:absolute;font-size:16px;font-weight:800;color:var(--ink2);}
+  .qb-n{top:8px;left:50%;transform:translateX(-50%);color:var(--nat)!important;}
+  .qb-s{bottom:8px;left:50%;transform:translateX(-50%);}
+  .qb-e{right:10px;top:50%;transform:translateY(-50%);} .qb-w{left:12px;top:50%;transform:translateY(-50%);}
+  .qb-needle{position:absolute;left:50%;top:50%;width:4px;height:104px;margin-left:-2px;margin-top:-104px;background:var(--accent);border-radius:4px;transform-origin:50% 100%;}
+  .qb-needle .qb-kaaba{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-size:26px;}
+  .qb-deg{text-align:center;font-size:22px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;}
+  .qb-hint{text-align:center;font-size:15px;color:var(--ink2);margin:6px 8px 4px;line-height:1.6;}
+  .tc-ramadan{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--accent-soft);color:var(--accent-ink);font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px;}
+
   /* ===== polish v4.6: readability, contrast, focus, numerals, icons ===== */
   :root{--ink3:#6e7580;}
   @media (prefers-color-scheme: dark){html:not([data-theme]){--ink3:#8a929f;}}

@@ -72,3 +72,27 @@ test('Hanafi Asr is later than standard Asr', () => {
 test('Arabic-Indic digits', () => {
   assert.equal(arNum('12:05'), '١٢:٠٥');
 });
+
+const ctx2 = vm.createContext({ Intl, Date, Math, Object, String, Number, isNaN });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'core.js'), 'utf8') +
+  ';this.api={qiblaBearing,kaabaDistanceKm,specialDayNotice};', ctx2);
+const { qiblaBearing, kaabaDistanceKm, specialDayNotice } = ctx2.api;
+
+test('Qibla bearing and distance', () => {
+  const riyadh = qiblaBearing(24.7136, 46.6753);
+  assert.ok(Math.abs(riyadh - 244.5) < 1.5, `Riyadh qibla ${riyadh}`);       // ≈ 244–245° (WSW)
+  const abha = qiblaBearing(18.2164, 42.5053);
+  assert.ok(abha > 300 && abha < 325, `Abha qibla ${abha}`);                 // north-west
+  const d = kaabaDistanceKm(24.7136, 46.6753);
+  assert.ok(d > 780 && d < 810, `Riyadh–Kaaba ${d} km`);
+});
+
+test('special days get a reminder text, ordinary days do not', () => {
+  assert.equal(specialDayNotice({ d: 1, m: 9, y: 1448 }).key, 'ramadan');
+  assert.equal(specialDayNotice({ d: 9, m: 12, y: 1448 }).key, 'arafah');
+  assert.equal(specialDayNotice({ d: 10, m: 1, y: 1449 }).key, 'ashura');
+  assert.equal(specialDayNotice({ d: 13, m: 7, y: 1448 }).key, 'white');
+  assert.equal(specialDayNotice({ d: 13, m: 9, y: 1448 }), null);           // no white-days reminder in Ramadan
+  assert.equal(specialDayNotice({ d: 13, m: 12, y: 1448 }), null);          // 13 Dhul-Hijjah is a day of Tashreeq
+  assert.equal(specialDayNotice({ d: 5, m: 3, y: 1448 }), null);
+});

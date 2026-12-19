@@ -103,7 +103,8 @@ function renderTodayCard(){
   let prayHtml='';
   if(S.prOn){const np=nextPrayer();const dt0=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());const h0=gregToHijri(dt0);const t=prayerTimesFor(h0,dt0);
     const items=PR_ROWS.map(r=>{const on=(!np.tomorrow&&np.key===r[1]);return '<div class="tp-cell'+(on?' on':'')+'"><span class="tp-n">'+r[0]+'</span><span class="tp-t">'+fmtPray(t[r[1]])+'</span></div>';}).join('');
-    prayHtml='<div class="tc-pray"><div class="tp-next">🕌 '+np.name+(np.tomorrow?' (غدًا)':'')+' · '+prayCountdown(np.mins)+'</div><div class="tp-row">'+items+'</div></div>';}
+    prayHtml='<div class="tc-pray"><div class="tp-next">🕌 '+np.name+(np.tomorrow?' (غدًا)':'')+' · '+prayCountdown(np.mins)+'</div><div class="tp-row">'+items+'</div></div>';
+    prayHtml+=ramadanLine();}
   card.innerHTML=
     '<div class="tc-top"><div><div class="tc-h">'+hStr+'</div><div class="tc-g">'+gStr+'</div></div>'+
     '<span class="tc-season" style="background:'+sline+'22;color:'+sline+'">'+ses.i+' '+ses.n+'</span></div>'+
@@ -807,12 +808,12 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
 }
 
 /* ---------- sheets ---------- */
-const SHEET_IDS=['daySheet','setSheet','pickSheet','myEvSheet','searchSheet','myLeaveSheet','leaveFormSheet','convSheet','praySheet'];
+const SHEET_IDS=['qiblaSheet','daySheet','setSheet','pickSheet','myEvSheet','searchSheet','myLeaveSheet','leaveFormSheet','convSheet','praySheet'];
 let sheetPushed=false, ignorePop=false;
 function hideAllSheets(){$('scrim').classList.remove('on');SHEET_IDS.forEach(id=>$(id).classList.remove('on'));}
 function openSheet(id){$('scrim').classList.add('on');$(id).classList.add('on');
   if(!sheetPushed){sheetPushed=true;try{history.pushState({hcsheet:1},'');}catch(e){}}}
-function closeSheets(){hideAllSheets();
+function closeSheets(){if(typeof qbStop==="function")qbStop();hideAllSheets();
   if(sheetPushed){sheetPushed=false; if(history.state&&history.state.hcsheet){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}}
 window.addEventListener('popstate',function(){
   if(ignorePop){ignorePop=false;return;}
@@ -840,6 +841,10 @@ function prayerSubLabel(){const c=prayCoords();const mn=(Pray.METHODS[S.prMethod
   $('rowPrayer').addEventListener('click',()=>{closeSheets();applyInputs();openSheet('praySheet');});
   $('prayDone').addEventListener('click',()=>{prayerSubLabel();closeSheets();});
   const fa=$('prFirstAdhan');if(fa)fa.addEventListener('change',()=>{S.firstAdhanMin=parseInt(fa.value,10)||30;store.set('firstAdhanMin',S.firstAdhanMin);});
+  const pp=$('prPre');if(pp){pp.value=String(S.preAdhanMin);pp.addEventListener('change',()=>{S.preAdhanMin=parseInt(pp.value,10)||0;store.set('preAdhanMin',S.preAdhanMin);});}
+  const ps=$('prSound');if(ps){ps.value=S.prSound;ps.addEventListener('change',()=>{S.prSound=ps.value;store.set('prSound',S.prSound);});}
+  const pd=$('prDays');if(pd){pd.checked=!!S.prDays;pd.addEventListener('change',()=>{S.prDays=pd.checked;store.set('prDays',S.prDays);});}
+  const rq=$('rowQibla');if(rq)rq.addEventListener('click',openQibla);
   const rpe=$('rowPrayerExport');if(rpe)rpe.addEventListener('click',exportPrayerICS);
   const on=$('prOn');if(on)on.addEventListener('change',()=>{S.prOn=on.checked;store.set('prOn',S.prOn);prayerSubLabel();render();});
   if(citySel)citySel.addEventListener('change',()=>{S.prCity=citySel.value;store.set('prCity',S.prCity);
@@ -977,11 +982,59 @@ bind('optFest','fest');bind('optPay','pay');bind('optNat','nat');bind('optGreg',
 
 render();
 if(cur.y===gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate())).y)selKey=null;
+/* ---------- Ramadan mode: suhoor / iftar countdown in the today card ---------- */
+function ramadanLine(){
+  const cn=cityNow();const y=cn.getUTCFullYear(),m=cn.getUTCMonth(),d=cn.getUTCDate();
+  const dt=dayUTC(y,m,d);const h=gregToHijri(dt);
+  const nowH=cn.getUTCHours()+cn.getUTCMinutes()/60;
+  const t=prayerTimesFor(h,dt);
+  const tm=new Date(dt.getTime()+86400000);const h2=gregToHijri(tm);
+  const fmtLeft=mins=>{mins=Math.max(0,Math.round(mins));return mins>=60?arNum(Math.floor(mins/60))+':'+arNum(String(mins%60).padStart(2,'0')):arNum(mins)+' دقيقة';};
+  if(h.m===9&&nowH<t.maghrib){
+    if(nowH<t.fajr)return '<div class="tc-ramadan"><span>🌙 الإمساك (الفجر) '+fmtPray(t.fajr)+'</span><span>بعد '+fmtLeft((t.fajr-nowH)*60)+'</span></div>';
+    return '<div class="tc-ramadan"><span>🌙 الإفطار '+fmtPray(t.maghrib)+'</span><span>بعد '+fmtLeft((t.maghrib-nowH)*60)+'</span></div>';
+  }
+  if(h2.m===9&&nowH>=t.maghrib){            // the night before a Ramadan day: next suhoor
+    const t2=prayerTimesFor(h2,tm);
+    return '<div class="tc-ramadan"><span>🌙 السحور · الإمساك '+fmtPray(t2.fajr)+'</span><span>بعد '+fmtLeft((24-nowH+t2.fajr)*60)+'</span></div>';
+  }
+  return '';
+}
+
+/* ---------- Qibla compass ---------- */
+let qbHeading=null,qbListening=false;
+function qbRender(){
+  const c=prayCoords();const b=qiblaBearing(c.lat,c.lng);
+  const dial=$('qbDial'),nd=$('qbNeedle');if(!dial||!nd)return;
+  nd.style.transform='rotate('+b+'deg)';
+  dial.style.transform=qbHeading==null?'':'rotate('+(-qbHeading)+'deg)';
+  let txt=arNum(Math.round(b))+'° من الشمال · '+arNum(Math.round(kaabaDistanceKm(c.lat,c.lng)).toLocaleString('en-US'))+' كم إلى الكعبة';
+  if(qbHeading!=null){const diff=((b-qbHeading+540)%360)-180;if(Math.abs(diff)<5)txt='✓ أنت متّجه للقبلة';}
+  $('qbDeg').textContent=txt;
+}
+function qbOnOrient(e){
+  let hd=null;
+  if(typeof e.webkitCompassHeading==='number')hd=e.webkitCompassHeading;
+  else if(e.absolute&&typeof e.alpha==='number')hd=(360-e.alpha)%360;
+  if(hd==null)return;
+  qbHeading=hd;qbRender();
+}
+async function qbStart(){
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){$('qbHint').textContent='ما سمحت بالبوصلة. السهم يوضح الاتجاه من الشمال.';return;}}}catch(e){}
+  if(qbListening)return;qbListening=true;
+  if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',qbOnOrient);
+  else window.addEventListener('deviceorientation',qbOnOrient);
+  setTimeout(()=>{if(qbHeading==null)$('qbHint').textContent='جوالك ما يعطي اتجاه البوصلة هنا. وجّه أعلى الشاشة للشمال، والسهم يوضح القبلة.';},2500);
+}
+function qbStop(){if(!qbListening)return;qbListening=false;window.removeEventListener('deviceorientationabsolute',qbOnOrient);window.removeEventListener('deviceorientation',qbOnOrient);qbHeading=null;}
+function openQibla(){closeSheets();qbHeading=null;qbRender();openSheet('qiblaSheet');qbStart();}
+(function(){const d=$('qbDone');if(d)d.addEventListener('click',()=>{qbStop();closeSheets();});const s=$('qbStart');if(s)s.addEventListener('click',qbStart);})();
+
 /* ---------- update prompt ----------
    On launch, when the app comes back to the foreground, and every 30 minutes, read version.json from the site.
    If it lists a newer version than APP_VERSION, show a bar asking to update; "تحديث الآن" refreshes the cache and reloads.
    When publishing a new version: raise APP_VERSION here AND "version" in version.json to the same number. */
-const APP_VERSION='4.7';
+const APP_VERSION='4.8';
 (function(){
   if(location.protocol==='file:')return;
   const num=v=>String(v||'0').split('.').map(x=>parseInt(x,10)||0);
