@@ -18,8 +18,9 @@
     function instant(dtU, hoursDec, tz) {
       return new Date(dtU.getTime() + Math.round((hoursDec - tz) * 60) * 60000);
     }
-    function buildList() {
-      var out = [], now = Date.now(), off = (S.firstAdhanMin || 30) / 60, c = prayCoords();
+    // all prayer instants for the next DAYS days (absolute times in the city's zone)
+    function prayerEvents() {
+      var out = [], off = (S.firstAdhanMin || 30) / 60, c = prayCoords();
       var cn = cityNow(), day0 = dayUTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate());
       for (var i = 0; i < DAYS; i++) {
         var dtU = new Date(day0.getTime() + i * 86400000);
@@ -27,27 +28,61 @@
         var tz = tzFor(y, m, d);
         var h = gregToHijri(dtU), t = prayerTimesFor(h, dtU), fri = dtU.getUTCDay() === 5;
         var rows = [];
-        rows.push([t.fajr, 'الفجر']);
-        if (fri) { rows.push([t.dhuhr - off, 'الأذان الأول · الجمعة']); rows.push([t.dhuhr, 'الجمعة · الخطبة']); }
-        else rows.push([t.dhuhr, 'الظهر']);
-        rows.push([t.asr, 'العصر']); rows.push([t.maghrib, 'المغرب']); rows.push([t.isha, 'العشاء']);
-        for (var r = 0; r < rows.length; r++) {
-          var at = instant(dtU, rows[r][0], tz);
-          if (at.getTime() > now + 60000) out.push({ at: at, name: rows[r][1], city: c.n });
-        }
+        rows.push([t.fajr, 'الفجر', 'fajr']);
+        if (fri) { rows.push([t.dhuhr - off, 'الأذان الأول · الجمعة', 'first']); rows.push([t.dhuhr, 'الجمعة · الخطبة', 'dhuhr']); }
+        else rows.push([t.dhuhr, 'الظهر', 'dhuhr']);
+        rows.push([t.asr, 'العصر', 'asr']); rows.push([t.maghrib, 'المغرب', 'maghrib']); rows.push([t.isha, 'العشاء', 'isha']);
+        for (var r = 0; r < rows.length; r++) out.push({ at: instant(dtU, rows[r][0], tz), name: rows[r][1], key: rows[r][2], city: c.n, h: h, dtU: dtU, tz: tz });
       }
       out.sort(function (a, b) { return a.at - b.at; });
-      return out.slice(0, MAX).map(function (x, idx) {
-        return {
-          id: idx + 1,
-          title: '🕌 ' + x.name,
-          body: 'حان الآن وقت ' + x.name + ' — ' + x.city,
-          schedule: { at: x.at, allowWhileIdle: true },
-          channelId: 'prayer',
-          sound: 'adhan.wav',
-          smallIcon: 'ic_stat_name'   // white crescent vector, added to res/drawable by the build workflow
-        };
+      return out;
+    }
+    var SOUND_CH = { adhan: 'prayer', tone: 'prayer_tone', silent: 'prayer_silent' };
+    function buildList(events) {
+      var now = Date.now(), list = [], ch = SOUND_CH[S.prSound] || 'prayer';
+      // 1..100: adhan alerts
+      events.filter(function (x) { return x.at.getTime() > now + 60000; }).slice(0, MAX).forEach(function (x, idx) {
+        var n = { id: idx + 1, title: '🕌 ' + x.name, body: 'حان الآن وقت ' + x.name + ' — ' + x.city,
+          schedule: { at: x.at, allowWhileIdle: true }, channelId: ch, smallIcon: 'ic_stat_name' };
+        if (ch === 'prayer') n.sound = 'adhan.wav';
+        list.push(n);
       });
+      // 101..200: reminder N minutes before (not for the Friday first adhan)
+      var pre = S.preAdhanMin || 0;
+      if (pre > 0) {
+        events.filter(function (x) { return x.key !== 'first' && x.at.getTime() - pre * 60000 > now + 60000; }).slice(0, 100).forEach(function (x, idx) {
+          list.push({ id: 101 + idx, title: '⏳ ' + x.name + ' بعد ' + arNum(pre) + (pre <= 10 ? ' دقائق' : ' دقيقة'), body: 'استعد للصلاة — ' + x.city,
+            schedule: { at: new Date(x.at.getTime() - pre * 60000), allowWhileIdle: true }, channelId: 'prayer_pre', smallIcon: 'ic_stat_name' });
+        });
+      }
+      // 201..260: special days, 8 PM city time the evening before
+      if (S.prDays) {
+        var cn = cityNow(), day0 = dayUTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate()), k = 0;
+        for (var i = 1; i <= 120 && k < 60; i++) {
+          var dtU = new Date(day0.getTime() + i * 86400000), h = gregToHijri(dtU), sd = specialDayNotice(h);
+          if (!sd) continue;
+          var prev = new Date(dtU.getTime() - 86400000), tz = tzFor(prev.getUTCFullYear(), prev.getUTCMonth(), prev.getUTCDate());
+          var at = instant(prev, 20, tz);
+          if (at.getTime() <= now + 60000) continue;
+          list.push({ id: 201 + k, title: sd.title, body: sd.body, schedule: { at: at, allowWhileIdle: true }, channelId: 'days', smallIcon: 'ic_stat_name' });
+          k++;
+        }
+      }
+      return list;
+    }
+    // home-screen widget: hand the next prayers and Hijri labels to the native widget (if this APK has it)
+    var Widget = (C.registerPlugin ? C.registerPlugin('Widget') : (C.Plugins && C.Plugins.Widget)) || null;
+    async function pushWidget(events) {
+      if (!Widget) return;
+      try {
+        var now = Date.now(), seen = {}, days = [];
+        var items = events.filter(function (x) { return x.at.getTime() > now - 6 * 3600000 && x.key !== 'first'; }).slice(0, 40).map(function (x) {
+          var dk = x.dtU.toISOString().slice(0, 10);
+          if (!seen[dk]) { seen[dk] = 1; days.push({ date: dk, tz: x.tz, hijri: arNum(x.h.d) + ' ' + HMONTHS[x.h.m - 1] + ' ' + arNum(x.h.y) + ' هـ', ramadan: x.h.m === 9 }); }
+          return { at: x.at.getTime(), name: x.name.split(' ·')[0], time: fmtPray(x.at.getUTCHours() + x.tz + x.at.getUTCMinutes() / 60) };
+        });
+        await Widget.update({ data: JSON.stringify({ city: prayCoords().n, prayers: items, days: days }) });
+      } catch (e) {}
     }
     async function ensurePerm() {
       try {
@@ -71,11 +106,20 @@
         if (typeof S === 'undefined') return;
         await cancelAll();                             // always clear first, so turning prayers off really stops alerts
         if (!S.prOn) return;
+        var events = prayerEvents();
+        pushWidget(events);
         if (!(await ensurePerm())) return;
         if (LN.createChannel) {
-          try { await LN.createChannel({ id: 'prayer', name: 'أوقات الصلاة', description: 'تنبيهات أوقات الصلاة', importance: 5, sound: 'adhan.wav', visibility: 1, vibration: true }); } catch (e) {}
+          // a channel's sound can't change after creation, so each sound choice has its own channel
+          var chans = [
+            { id: 'prayer', name: 'أوقات الصلاة (أذان)', description: 'تنبيهات أوقات الصلاة بصوت الأذان', importance: 5, sound: 'adhan.wav', visibility: 1, vibration: true },
+            { id: 'prayer_tone', name: 'أوقات الصلاة (نغمة)', description: 'تنبيهات أوقات الصلاة بنغمة الجوال', importance: 4, visibility: 1, vibration: true },
+            { id: 'prayer_silent', name: 'أوقات الصلاة (بدون صوت)', description: 'تنبيهات أوقات الصلاة بدون صوت', importance: 2, visibility: 1, vibration: false },
+            { id: 'prayer_pre', name: 'تذكير قبل الأذان', description: 'تذكير قبل الصلاة بوقت تختاره', importance: 4, visibility: 1, vibration: true },
+            { id: 'days', name: 'الأيام الفاضلة', description: 'الأيام البيض وعرفة وعاشوراء ورمضان والعيد', importance: 3, visibility: 1, vibration: false }];
+          for (var ci = 0; ci < chans.length; ci++) { try { await LN.createChannel(chans[ci]); } catch (e) {} }
         }
-        var list = buildList();
+        var list = buildList(events);
         if (list.length) await LN.schedule({ notifications: list });
       } catch (e) {
       } finally {
@@ -206,6 +250,9 @@
 
     var doneBtn = document.getElementById('prayDone');
     if (doneBtn) doneBtn.addEventListener('click', function () { setTimeout(reschedule, 400); });
+    ['prPre', 'prSound', 'prDays', 'prCity', 'prMethod', 'prAsr'].forEach(function (id) {
+      var e2 = document.getElementById(id); if (e2) e2.addEventListener('change', function () { setTimeout(reschedule, 300); });
+    });
     var onSw = document.getElementById('prOn');
     if (onSw) onSw.addEventListener('change', function () { setTimeout(reschedule, 200); });
     // reschedule on launch and whenever app returns to foreground

@@ -92,3 +92,29 @@ function buildGregMonth(gy,gm0){
 
 
 function arNum(n){return String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);}
+
+/* ---------- Qibla (great-circle bearing and distance to the Kaaba) ---------- */
+const KAABA={lat:21.422487,lng:39.826206};
+function qiblaBearing(lat,lng){
+  const r=Math.PI/180,f1=lat*r,f2=KAABA.lat*r,dl=(KAABA.lng-lng)*r;
+  const y=Math.sin(dl)*Math.cos(f2),x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl);
+  return (Math.atan2(y,x)/r+360)%360;            // degrees clockwise from true north
+}
+function kaabaDistanceKm(lat,lng){
+  const r=Math.PI/180,dLat=(KAABA.lat-lat)*r,dLng=(KAABA.lng-lng)*r;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat*r)*Math.cos(KAABA.lat*r)*Math.sin(dLng/2)**2;
+  return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+/* ---------- days worth a reminder (Umm al-Qura dates); returns the reminder text for the evening before, or null ---------- */
+function specialDayNotice(h){
+  const M=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+  if(h.m===9&&h.d===1)return{key:'ramadan',title:'🌙 رمضان غدًا',body:'غدًا أول أيام رمضان حسب تقويم أم القرى. تقبّل الله صيامك.'};
+  if(h.m===10&&h.d===1)return{key:'fitr',title:'🎉 عيد الفطر غدًا',body:'غدًا عيد الفطر حسب تقويم أم القرى. عساكم من عواده.'};
+  if(h.m===12&&h.d===9)return{key:'arafah',title:'🤲 يوم عرفة غدًا',body:'غدًا يوم عرفة، ويُستحب صيامه لغير الحاج.'};
+  if(h.m===12&&h.d===10)return{key:'adha',title:'🐑 عيد الأضحى غدًا',body:'غدًا عيد الأضحى حسب تقويم أم القرى. عساكم من عواده.'};
+  if(h.m===1&&h.d===9)return{key:'tasua',title:'📿 تاسوعاء غدًا',body:'غدًا تاسوعاء وبعده عاشوراء، ويُستحب صيامهما.'};
+  if(h.m===1&&h.d===10)return{key:'ashura',title:'📿 عاشوراء غدًا',body:'غدًا يوم عاشوراء، ويُستحب صيامه.'};
+  if(h.d===13&&h.m!==9&&h.m!==12)return{key:'white',title:'🌕 الأيام البيض تبدأ غدًا',body:'الأيام البيض: ١٣ و١٤ و١٥ '+M[h.m-1]+'.'};
+  return null;
+}

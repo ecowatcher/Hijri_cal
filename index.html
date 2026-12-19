@@ -168,10 +168,26 @@
   <div class="sheet-actions">
     <button class="btn ghost" id="setClose" style="flex:1;">تم</button>
   </div>
-  <div style="text-align:center;color:var(--ink3);font-size:11px;margin-top:10px;">التقويم الهجري · أم القرى — الإصدار ٤٫٧</div>
+  <div style="text-align:center;color:var(--ink3);font-size:11px;margin-top:10px;">التقويم الهجري · أم القرى — الإصدار ٤٫٨</div>
 </div>
 
 <!-- Prayer-times settings sheet -->
+<div class="sheet" id="qiblaSheet">
+  <div class="grab"></div>
+  <h3 style="margin-bottom:6px;">اتجاه القبلة</h3>
+  <div class="qb-wrap">
+    <div class="qb-dial" id="qbDial">
+      <span class="qb-n">ش</span><span class="qb-e">شر</span><span class="qb-s">ج</span><span class="qb-w">غ</span>
+      <div class="qb-needle" id="qbNeedle"><span class="qb-kaaba">🕋</span></div>
+    </div>
+  </div>
+  <div class="qb-deg" id="qbDeg">—</div>
+  <div class="qb-hint" id="qbHint">ضع الجوال مسطّحًا وأدِر جسمك حتى يصير السهم للأعلى.</div>
+  <div class="sheet-actions">
+    <button class="btn ghost" id="qbStart" style="flex:1;">تشغيل البوصلة</button>
+    <button class="btn primary" id="qbDone" style="flex:1;">تم</button>
+  </div>
+</div>
 <div class="sheet" id="praySheet">
   <div class="grab"></div>
   <h3 style="margin-bottom:12px;">أوقات الصلاة</h3>
@@ -205,6 +221,24 @@
       <option value="20">٢٠ دقيقة</option><option value="25">٢٥ دقيقة</option><option value="30">٣٠ دقيقة</option>
     </select>
   </div>
+  <div class="set-row">
+    <div><div class="lab">تذكير قبل الأذان</div><div class="sub">في تطبيق الجوال</div></div>
+    <select id="prPre" class="sel-input">
+      <option value="0">بدون</option><option value="5">٥ دقائق</option><option value="10">١٠ دقائق</option><option value="15">١٥ دقيقة</option><option value="20">٢٠ دقيقة</option><option value="30">٣٠ دقيقة</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <div><div class="lab">صوت تنبيه الصلاة</div><div class="sub">في تطبيق الجوال</div></div>
+    <select id="prSound" class="sel-input"><option value="adhan">الأذان</option><option value="tone">نغمة الجوال</option><option value="silent">بدون صوت</option></select>
+  </div>
+  <div class="set-row">
+    <div><div class="lab">تنبيه الأيام الفاضلة</div><div class="sub">الأيام البيض، عرفة، تاسوعاء وعاشوراء، رمضان والعيدين — مساء اليوم السابق</div></div>
+    <label class="switch"><input type="checkbox" id="prDays"><span class="track"><span class="knob"></span></span></label>
+  </div>
+  <div class="set-row" id="rowQibla" style="cursor:pointer;">
+    <div><div class="lab">اتجاه القبلة</div><div class="sub">بوصلة من موقعك أو مدينتك</div></div>
+    <span style="color:var(--accent-ink);font-size:18px;">›</span>
+  </div>
   <div class="set-row" id="rowPrayerExport" style="cursor:pointer;">
     <div><div class="lab">تصدير أوقات الصلاة (.ics)</div><div class="sub">سنة كاملة بمنبّهات — استوردها في تقويم جهازك</div></div>
     <span style="color:var(--ink3);font-size:18px;">⤓</span>
@@ -213,6 +247,7 @@
     <button class="btn primary" id="prayDone" style="flex:1;">تم</button>
   </div>
 </div>
+<div class="sheet" id="convSheet">
   <div class="grab"></div>
   <h3 style="margin-bottom:12px;">محوّل وحاسبة التواريخ</h3>
   <div class="seg" id="convSeg" style="margin-bottom:4px;">
