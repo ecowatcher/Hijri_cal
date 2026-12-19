@@ -2,10 +2,12 @@
    - يخزّن كل ملفات التطبيق عند التثبيت، فيفتح التطبيق ويحسب المواقيت بدون إنترنت.
    - الصفحة نفسها: يحاول الشبكة 3 ثوانٍ فقط، وإن تأخرت أو انقطعت يعرض النسخة المخزّنة فورًا
      (فلا تظهر شاشة فاضية مع نت ضعيف أو توقّف الموقع)، ويحدّث المخزّن في الخلفية.
-   - الصور والملفات الثابتة: من المخزّن أولًا ثم تحديث في الخلفية.
+   - ملفات الكود والتنسيق: مثل الصفحة (شبكة 3 ثوانٍ ثم المخزّن).
+   - الصور والأصوات: من المخزّن أولًا ثم تحديث في الخلفية.
    - version.json: من الشبكة دائمًا (لتنبيه التحديث)، والمخزّن احتياطًا. */
-const VERSION = 'hijri-v4.7';
+const VERSION = 'hijri-v4.8';
 const CORE = ['./', './index.html', './manifest.json', './notify.js', './version.json',
+  './css/app.css', './js/core.js', './js/data.js', './js/app.js', './privacy.html',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const NET_TIMEOUT = 3000;
 
@@ -67,7 +69,18 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // static files: cache first, refresh in the background
+  // code and styles: same as pages (network up to 3 s, then cache), so a new index never runs with old scripts
+  if (!/\.(png|jpe?g|svg|webp|ico|wav|mp3)$/i.test(url.pathname)) {
+    const net = fetch(req).then((r) => putIfOk(req, r));
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith((async () => {
+      try { return await withTimeout(net, NET_TIMEOUT); }
+      catch (err) { return (await caches.match(req, { ignoreSearch: true })) || net; }
+    })());
+    return;
+  }
+
+  // images and sounds: cache first, refresh in the background
   e.respondWith((async () => {
     const cached = await caches.match(req, { ignoreSearch: true });
     const net = fetch(req).then((r) => putIfOk(req, r));
