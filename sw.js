@@ -5,7 +5,7 @@
    - ملفات الكود والتنسيق: مثل الصفحة (شبكة 3 ثوانٍ ثم المخزّن).
    - الصور والأصوات: من المخزّن أولًا ثم تحديث في الخلفية.
    - version.json: من الشبكة دائمًا (لتنبيه التحديث)، والمخزّن احتياطًا. */
-const VERSION = 'hijri-v4.8';
+const VERSION = 'hijri-v4.9';
 const CORE = ['./', './index.html', './manifest.json', './notify.js', './version.json',
   './css/app.css', './js/core.js', './js/data.js', './js/app.js', './privacy.html',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
