@@ -981,7 +981,7 @@ if(cur.y===gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate
    On launch, when the app comes back to the foreground, and every 30 minutes, read version.json from the site.
    If it lists a newer version than APP_VERSION, show a bar asking to update; "تحديث الآن" refreshes the cache and reloads.
    When publishing a new version: raise APP_VERSION here AND "version" in version.json to the same number. */
-const APP_VERSION='4.6';
+const APP_VERSION='4.7';
 (function(){
   if(location.protocol==='file:')return;
   const num=v=>String(v||'0').split('.').map(x=>parseInt(x,10)||0);
