@@ -110,11 +110,13 @@ function renderTodayCard(){
     '<span class="tc-season" style="background:'+sline+'22;color:'+sline+'">'+ses.i+' '+ses.n+'</span></div>'+
     nextHtml+prayHtml;
   card.hidden=false;
-  card.onclick=()=>{focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());selKey=gkey(focal);if(mode!=='month'){mode='month';}render();openDay(cur,focal,eventsFor(cur,focal));};
+  card.onclick=()=>{focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());selKey=gkey(focal);if(mode!=='month'){mode='month';}showTab('cal');render();openDay(cur,focal,eventsFor(cur,focal));};
+  const pp=$('prayPrompt');if(pp)pp.hidden=!!S.prOn;
+  renderUpcoming();
 }
 
 function setChrome(year){
-  ['cal','legend','evHead','evList'].forEach(id=>$(id).style.display=year?'none':'');
+  ['cal','legend'].forEach(id=>$(id).style.display=year?'none':'');
   $('yearGrid').style.display=year?'block':'none';
   $('seasonChip').hidden=year;
   $('viewToggle').innerHTML=year?ICON_MONTH:ICON_YEAR;
@@ -417,6 +419,7 @@ function renderMonth(){
     (S.nat?'<span class="lg"><i style="background:var(--nat)"></i>مناسبة وطنية</span>':'')+
     (S.pay?'<span class="lg"><i style="background:var(--pay)"></i>الرواتب</span>':'');
   // events list
+  const eh=$('evHead');if(eh)eh.textContent='مناسبات '+$('mlText').textContent;
   const el=$('evList');el.innerHTML='';
   if(!monthEvents.length){el.innerHTML='<div class="empty-ev">لا توجد مناسبات مميّزة هذا الشهر</div>';}
   monthEvents.forEach(m=>{
@@ -808,23 +811,24 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
 }
 
 /* ---------- sheets ---------- */
-const SHEET_IDS=['qiblaSheet','daySheet','setSheet','pickSheet','myEvSheet','searchSheet','myLeaveSheet','leaveFormSheet','convSheet','praySheet'];
+const SHEET_IDS=['daySheet','pickSheet','myEvSheet','searchSheet','myLeaveSheet','leaveFormSheet','convSheet'];
 let sheetPushed=false, ignorePop=false;
+let curTab='today', tabPushed=false;
 function hideAllSheets(){$('scrim').classList.remove('on');SHEET_IDS.forEach(id=>$(id).classList.remove('on'));}
 function openSheet(id){$('scrim').classList.add('on');$(id).classList.add('on');
   if(!sheetPushed){sheetPushed=true;try{history.pushState({hcsheet:1},'');}catch(e){}}}
-function closeSheets(){if(typeof qbStop==="function")qbStop();hideAllSheets();
+function closeSheets(){if(typeof qbStop==="function"&&curTab!=='qibla')qbStop();hideAllSheets();
   if(sheetPushed){sheetPushed=false; if(history.state&&history.state.hcsheet){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}}
 window.addEventListener('popstate',function(){
   if(ignorePop){ignorePop=false;return;}
-  if(sheetPushed||$('scrim').classList.contains('on')){sheetPushed=false;hideAllSheets();}
+  if(sheetPushed||$('scrim').classList.contains('on')){sheetPushed=false;hideAllSheets();return;}
+  if(curTab!=='today'){tabPushed=false;showTab('today',true);}   // Android back from a tab goes to «اليوم»
 });
 $('scrim').addEventListener('click',closeSheets);
 $('dsClose').addEventListener('click',closeSheets);
-$('setClose').addEventListener('click',closeSheets);
 
 /* ---- prayer-times settings ---- */
-function prayerSubLabel(){const c=prayCoords();const mn=(Pray.METHODS[S.prMethod]||Pray.METHODS.umalqura).n;$('prayerSub').textContent=S.prOn?(c.n+' · '+mn):'مغلقة';}
+function prayerSubLabel(){const el=$('prayerSub');if(!el)return;const c=prayCoords();const mn=(Pray.METHODS[S.prMethod]||Pray.METHODS.umalqura).n;el.textContent=S.prOn?(c.n+' · '+mn):'مغلقة';}
 (function(){
   const citySel=$('prCity');if(citySel && !citySel.options.length){
     Pray.CITY_ORDER.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=Pray.CITIES[k].n;citySel.appendChild(o);});
@@ -838,8 +842,7 @@ function prayerSubLabel(){const c=prayCoords();const mn=(Pray.METHODS[S.prMethod
     if(S.prCity==='gps')$('prCoordLbl').textContent=(S.prLat&&S.prLng)?(S.prLat.toFixed(4)+' , '+S.prLng.toFixed(4)):'لم تُحدَّد بعد';}
   function applyInputs(){const on=$('prOn');if(on)on.checked=S.prOn;if(citySel)citySel.value=S.prCity;if(mSel)mSel.value=S.prMethod;
     const a=$('prAsr');if(a)a.value=S.prAsr;const fa=$('prFirstAdhan');if(fa)fa.value=String(S.firstAdhanMin);const la=$('prLat'),ln=$('prLng');if(la)la.value=S.prLat;if(ln)ln.value=S.prLng;syncRows();}
-  $('rowPrayer').addEventListener('click',()=>{closeSheets();applyInputs();openSheet('praySheet');});
-  $('prayDone').addEventListener('click',()=>{prayerSubLabel();closeSheets();});
+  applyInputs();   // prayer settings now live on the Settings screen
   const fa=$('prFirstAdhan');if(fa)fa.addEventListener('change',()=>{S.firstAdhanMin=parseInt(fa.value,10)||30;store.set('firstAdhanMin',S.firstAdhanMin);});
   const pp=$('prPre');if(pp){pp.value=String(S.preAdhanMin);pp.addEventListener('change',()=>{S.preAdhanMin=parseInt(pp.value,10)||0;store.set('preAdhanMin',S.preAdhanMin);});}
   const ps=$('prSound');if(ps){ps.value=S.prSound;ps.addEventListener('change',()=>{S.prSound=ps.value;store.set('prSound',S.prSound);});}
@@ -865,11 +868,50 @@ function prayerSubLabel(){const c=prayCoords();const mn=(Pray.METHODS[S.prMethod
   });
   prayerSubLabel();
 })();
-$('btnSettings').addEventListener('click',()=>{
+function refreshCounts(){
   $('myEvCount').textContent=userEvents.length?userEvents.length+' مناسبة محفوظة':'إضافة وحذف مناسباتك الخاصة';
   $('myLeaveCount').textContent=userLeaves.length?userLeaves.length+' إجازة محفوظة':'فترات إجازة ممتدّة (من–إلى)';
-  openSheet('setSheet');
-});
+}
+
+/* ---------- tabs ---------- */
+function showTab(t,fromPop){
+  if(!document.getElementById('tabbar'))return;
+  if(t===curTab){window.scrollTo(0,0);return;}
+  if(curTab==='qibla'&&typeof qbStop==='function')qbStop();
+  curTab=t;
+  document.querySelectorAll('.screen').forEach(sc=>sc.classList.toggle('on',sc.dataset.tab===t));
+  document.querySelectorAll('#tabbar .tab').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  window.scrollTo(0,0);
+  if(t==='events')refreshCounts();
+  if(t==='settings'){const r=$('rowAlarmSetup');if(r)r.hidden=typeof window.__alarmSetup!=='function';}
+  if(t==='qibla'){qbHeading=null;qbRender();qbStart();}
+  // Android back: from any tab go to «اليوم» first
+  if(!fromPop){
+    if(t!=='today'&&!tabPushed){tabPushed=true;try{history.pushState({hctab:1},'');}catch(e){}}
+    else if(t==='today'&&tabPushed){tabPushed=false;if(history.state&&history.state.hctab){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}
+  }
+}
+document.querySelectorAll('#tabbar .tab').forEach(b=>b.addEventListener('click',()=>{closeSheets();showTab(b.dataset.tab);}));
+(function(){const pp=$('prayPrompt');if(pp)pp.addEventListener('click',()=>showTab('settings'));
+  const ra=$('rowAlarmSetup');if(ra)ra.addEventListener('click',()=>{if(typeof window.__alarmSetup==='function')window.__alarmSetup();});
+  const ep=$('evPrev'),en=$('evNext');if(ep)ep.addEventListener('click',()=>{if(mode==='year'){mode='month';}shift(-1);});
+  if(en)en.addEventListener('click',()=>{if(mode==='year'){mode='month';}shift(1);});})();
+/* next few events from today, for the «اليوم» screen */
+function renderUpcoming(){
+  const el=$('upList');if(!el)return;el.innerHTML='';
+  const base=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());let n=0;
+  for(let i=0;i<=400&&n<5;i++){
+    const dt=new Date(base.getTime()+i*86400000);const h=gregToHijri(dt);const evs=eventsFor(h,dt);
+    evs.forEach(e=>{if(n>=5)return;n++;
+      const row=document.createElement('div');row.className='ev';const dc=daysCounter(dt);
+      row.innerHTML='<div class="badge '+e.type+'"><div class="d">'+arNum(h.d)+'</div><div class="mo">'+HMONTHS[h.m-1].split(' ')[0]+'</div></div>'+
+        '<div class="meta"><div class="t">'+e.label+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
+        '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
+      row.addEventListener('click',()=>{focal=dt;selKey=gkey(dt);openDay(h,dt,evs);});
+      el.appendChild(row);});
+  }
+  if(!n)el.innerHTML='<div class="empty-ev">لا مناسبات قادمة</div>';
+}
 
 /* ---------- nav ---------- */
 function shift(d){
@@ -1027,14 +1069,14 @@ async function qbStart(){
   setTimeout(()=>{if(qbHeading==null)$('qbHint').textContent='جوالك ما يعطي اتجاه البوصلة هنا. وجّه أعلى الشاشة للشمال، والسهم يوضح القبلة.';},2500);
 }
 function qbStop(){if(!qbListening)return;qbListening=false;window.removeEventListener('deviceorientationabsolute',qbOnOrient);window.removeEventListener('deviceorientation',qbOnOrient);qbHeading=null;}
-function openQibla(){closeSheets();qbHeading=null;qbRender();openSheet('qiblaSheet');qbStart();}
+function openQibla(){closeSheets();showTab('qibla');}
 (function(){const d=$('qbDone');if(d)d.addEventListener('click',()=>{qbStop();closeSheets();});const s=$('qbStart');if(s)s.addEventListener('click',qbStart);})();
 
 /* ---------- update prompt ----------
    On launch, when the app comes back to the foreground, and every 30 minutes, read version.json from the site.
    If it lists a newer version than APP_VERSION, show a bar asking to update; "تحديث الآن" refreshes the cache and reloads.
    When publishing a new version: raise APP_VERSION here AND "version" in version.json to the same number. */
-const APP_VERSION='4.8';
+const APP_VERSION='4.9';
 (function(){
   if(location.protocol==='file:')return;
   const num=v=>String(v||'0').split('.').map(x=>parseInt(x,10)||0);
