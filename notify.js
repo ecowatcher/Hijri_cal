@@ -227,23 +227,46 @@
       var t = el('div'); t.className = 'upd-t'; t.textContent = '🔔 تحديث جديد للتطبيق · الإصدار ' + arDigits(ver);
       var go = el('button'); go.className = 'upd-go'; go.textContent = 'تحديث الآن';
       var x = el('button'); x.className = 'upd-x'; x.setAttribute('aria-label', 'لاحقًا'); x.textContent = '✕';
-      x.addEventListener('click', function () { updBar.remove(); updBar = null; });
-      var state = 'idle';
+      x.addEventListener('click', function () { clearInterval(timer); updBar.remove(); updBar = null; });
+      var state = 'idle', timer = null;
+      function viaBrowser() {                       // the phone's browser downloads it with its own downloader
+        if (Updater.openInBrowser) Updater.openInBrowser({ url: url }).catch(function () { window.open(url, '_system'); });
+        else window.open(url, '_system');
+      }
+      function stalled(msg) {
+        clearInterval(timer); state = 'browser'; go.disabled = false; go.textContent = msg || 'نزّل من المتصفح';
+      }
       go.addEventListener('click', async function () {
         if (state === 'ready') { Updater.install(); return; }
+        if (state === 'browser') { viaBrowser(); return; }
         if (state !== 'idle') return;
         state = 'busy'; go.disabled = true; go.textContent = 'جاري التنزيل…';
         try {
           var d = await Updater.download({ url: url });
-          var timer = setInterval(async function () {
+          var lastDone = 0, lastMove = Date.now();
+          timer = setInterval(async function () {
             try {
               var p = await Updater.progress({ id: d.id });
-              if (p.status === 'running' && p.total > 0) go.textContent = 'جاري التنزيل ' + arDigits(Math.round(p.done * 100 / p.total)) + '٪';
-              else if (p.status === 'done') { clearInterval(timer); state = 'ready'; go.textContent = 'تثبيت'; go.disabled = false; Updater.install(); }
-              else if (p.status === 'failed') { clearInterval(timer); state = 'idle'; go.textContent = 'تعذّر التنزيل، أعد المحاولة'; go.disabled = false; }
-            } catch (e) { clearInterval(timer); state = 'idle'; go.disabled = false; go.textContent = 'أعد المحاولة'; }
+              var done = p.done || 0;
+              if (done > lastDone) { lastDone = done; lastMove = Date.now(); }
+              if (p.status === 'done') {
+                clearInterval(timer); state = 'ready'; go.textContent = 'تثبيت'; go.disabled = false; Updater.install();
+              } else if (p.status === 'failed' || p.status === 'unknown') {
+                stalled('تعذّر التنزيل · نزّل من المتصفح');
+              } else if (Date.now() - lastMove > 20000) {
+                // nothing arrived for 20 s (queued, paused or waiting for a network): stop and offer the browser
+                if (Updater.cancel) Updater.cancel({ id: d.id }).catch(function () {});
+                stalled('التنزيل متوقف · نزّل من المتصفح');
+              } else if (p.total > 0) {
+                go.textContent = 'جاري التنزيل ' + arDigits(Math.round(done * 100 / p.total)) + '٪';
+              } else if (done > 0) {
+                go.textContent = 'جاري التنزيل ' + arDigits((done / 1048576).toFixed(1)) + ' م.ب';
+              } else {
+                go.textContent = 'بانتظار بدء التنزيل…';
+              }
+            } catch (e) { stalled('نزّل من المتصفح'); }
           }, 700);
-        } catch (e) { state = 'idle'; go.disabled = false; go.textContent = 'أعد المحاولة'; }
+        } catch (e) { stalled('نزّل من المتصفح'); }
       });
       updBar.append(t, go, x); document.body.appendChild(updBar);
     }
