@@ -423,3 +423,8 @@
   .tc-pray .tp-t{font-size:14px;}
   @media (orientation:landscape) and (max-height:540px){:root{--tabbar-h:56px;} .tabbar .tab{flex-direction:row;gap:8px;}}
   .credit{font-size:13px;}
+  /* update bar: text and ✕ on the first row, the button full width under them (no squeezed one-word lines) */
+  .upd-bar{flex-wrap:wrap;row-gap:10px;}
+  .upd-bar .upd-t{flex:1 1 0;min-width:0;}
+  .upd-bar .upd-x{order:1;}
+  .upd-bar .upd-go{order:2;flex:1 1 100%;min-height:46px;}
