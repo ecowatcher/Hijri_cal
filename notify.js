@@ -207,21 +207,26 @@
       try { var r = await fetch('build.json', { cache: 'no-store' }); if (r.ok) return await r.json(); } catch (e) {}
       return null;
     }
+    // returns 'update' (bar shown), 'latest', 'error' or 'skip'
     async function checkApkUpdate(force) {
-      if (!Updater || updBar || !navigator.onLine) return;
-      if (!force && Date.now() - lastUpdCheck < 6 * 3600000) return;
+      if (!Updater) return 'skip';
+      if (updBar) return 'update';
+      if (!navigator.onLine) return 'error';
+      if (!force && Date.now() - lastUpdCheck < 6 * 3600000) return 'skip';
       lastUpdCheck = Date.now();
-      var me = await myBuild(); if (!me || !me.build) return;          // local/dev build: nothing to compare
+      var me = await myBuild(); if (!me || !me.build) return 'skip';  // local/dev build: nothing to compare
       try {
         var r = await fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-        if (!r.ok) return;
+        if (!r.ok) return 'error';
         var j = await r.json();
-        var m = /^v[\d.]*?\.(\d+)$/.exec(j.tag_name || ''); if (!m) return;
+        var m = /^v[\d.]*?\.(\d+)$/.exec(j.tag_name || ''); if (!m) return 'error';
         var build = parseInt(m[1], 10);
         var asset = (j.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
-        if (build > me.build && asset) showApkBar(j.tag_name.slice(1), asset.browser_download_url);
-      } catch (e) {}
+        if (build > me.build && asset) { showApkBar(j.tag_name.slice(1), asset.browser_download_url); return 'update'; }
+        return 'latest';
+      } catch (e) { return 'error'; }
     }
+    window.__checkApkUpdate = function () { return checkApkUpdate(true); };   // the «البحث عن تحديث» row in Settings
     function showApkBar(ver, url) {
       updBar = el('div'); updBar.className = 'upd-bar'; updBar.setAttribute('role', 'status');
       var t = el('div'); t.className = 'upd-t'; t.textContent = '🔔 تحديث جديد للتطبيق · الإصدار ' + arDigits(ver);

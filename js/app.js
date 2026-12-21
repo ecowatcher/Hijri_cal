@@ -1076,17 +1076,21 @@ function openQibla(){closeSheets();showTab('qibla');}
    On launch, when the app comes back to the foreground, and every 30 minutes, read version.json from the site.
    If it lists a newer version than APP_VERSION, show a bar asking to update; "تحديث الآن" refreshes the cache and reloads.
    When publishing a new version: raise APP_VERSION here AND "version" in version.json to the same number. */
-const APP_VERSION='4.9';
+const APP_VERSION='4.10';
 (function(){
   if(location.protocol==='file:')return;
   const num=v=>String(v||'0').split('.').map(x=>parseInt(x,10)||0);
   function newer(a,b){const A=num(a),B=num(b);for(let i=0;i<Math.max(A.length,B.length);i++){const d=(A[i]||0)-(B[i]||0);if(d)return d>0;}return false;}
   let shown=false,checking=false;
-  async function check(){
-    if(shown||checking||document.hidden||!navigator.onLine)return;checking=true;
-    try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&newer(j.version,APP_VERSION))show(j);}}catch(e){}
-    checking=false;
+  async function check(force){
+    if(shown)return 'update';
+    if(checking||(!force&&document.hidden))return 'skip';
+    if(!navigator.onLine)return 'error';
+    checking=true;let res='error';
+    try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();res='latest';if(j&&newer(j.version,APP_VERSION)){show(j);res='update';}}}catch(e){}
+    checking=false;return res;
   }
+  window.__checkWebUpdate=()=>check(true);
   function show(j){
     shown=true;
     const bar=document.createElement('div');bar.className='upd-bar';bar.setAttribute('role','status');
@@ -1101,9 +1105,24 @@ const APP_VERSION='4.9';
     x.addEventListener('click',()=>{bar.remove();});   // asks again next launch
     bar.append(t,go,x);document.body.appendChild(bar);
   }
-  setTimeout(check,3000);
-  setInterval(check,30*60*1000);
+  setTimeout(()=>check(),3000);
+  setInterval(()=>check(),30*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+})();
+/* ---------- «حول التطبيق»: version and a manual update check ---------- */
+(function(){
+  const vEl=$('aboutVer'),row=$('rowCheckUpd'),sub=$('checkUpdSub');if(!vEl||!row)return;
+  vEl.textContent=arNum(APP_VERSION);
+  fetch('build.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(b&&b.version)vEl.textContent=arNum(String(b.version));}).catch(()=>{});
+  let busy=false;
+  row.addEventListener('click',async()=>{
+    if(busy)return;busy=true;sub.textContent='جاري البحث…';
+    let res='skip';
+    try{if(typeof window.__checkApkUpdate==='function')res=await window.__checkApkUpdate();
+      if(res==='skip'&&typeof window.__checkWebUpdate==='function')res=await window.__checkWebUpdate();}catch(e){res='error';}
+    const msg=res==='update'?'فيه إصدار جديد، اضغط «تحديث الآن» تحت':res==='latest'?'عندك آخر إصدار':res==='error'?'تعذّر البحث، تأكد من الإنترنت':'عندك آخر إصدار';
+    sub.textContent=msg;toast(msg);busy=false;
+  });
 })();
 /* keep "today" and the next-prayer countdown fresh while the app stays open or comes back from background */
 (function(){

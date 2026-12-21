@@ -428,3 +428,4 @@
   .upd-bar .upd-t{flex:1 1 0;min-width:0;}
   .upd-bar .upd-x{order:1;}
   .upd-bar .upd-go{order:2;flex:1 1 100%;min-height:46px;}
+  .ver-val{font-size:16px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;}
