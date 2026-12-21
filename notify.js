@@ -229,7 +229,7 @@
     window.__checkApkUpdate = function () { return checkApkUpdate(true); };   // the «البحث عن تحديث» row in Settings
     function showApkBar(ver, url) {
       updBar = el('div'); updBar.className = 'upd-bar'; updBar.setAttribute('role', 'status');
-      var t = el('div'); t.className = 'upd-t'; t.textContent = '🔔 تحديث جديد للتطبيق · الإصدار ' + arDigits(ver);
+      var t = el('div'); t.className = 'upd-t'; t.textContent = 'تحديث جديد للتطبيق · الإصدار ' + arDigits(ver);
       var go = el('button'); go.className = 'upd-go'; go.textContent = 'تحديث الآن';
       var x = el('button'); x.className = 'upd-x'; x.setAttribute('aria-label', 'لاحقًا'); x.textContent = '✕';
       x.addEventListener('click', function () { clearInterval(timer); updBar.remove(); updBar = null; });

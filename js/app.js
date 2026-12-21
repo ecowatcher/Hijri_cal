@@ -103,7 +103,7 @@ function renderTodayCard(){
   let prayHtml='';
   if(S.prOn){const np=nextPrayer();const dt0=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());const h0=gregToHijri(dt0);const t=prayerTimesFor(h0,dt0);
     const items=PR_ROWS.map(r=>{const on=(!np.tomorrow&&np.key===r[1]);return '<div class="tp-cell'+(on?' on':'')+'"><span class="tp-n">'+r[0]+'</span><span class="tp-t">'+fmtPray(t[r[1]])+'</span></div>';}).join('');
-    prayHtml='<div class="tc-pray"><div class="tp-next">🕌 '+np.name+(np.tomorrow?' (غدًا)':'')+' · '+prayCountdown(np.mins)+'</div><div class="tp-row">'+items+'</div></div>';
+    prayHtml='<div class="tc-pray"><div class="tp-next"><span class="tp-nn">'+np.name+(np.tomorrow?' (غدًا)':'')+'</span><span class="tp-cd">'+prayCountdown(np.mins)+'</span></div><div class="tp-row">'+items+'</div></div>';
     prayHtml+=ramadanLine();}
   card.innerHTML=
     '<div class="tc-top"><div><div class="tc-h">'+hStr+'</div><div class="tc-g">'+gStr+'</div></div>'+
@@ -457,7 +457,7 @@ function openDay(h,dt,evs){
   const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());$('dsSeason').textContent=ses.i+' '+ses.n;
   const pe=$('dsPrayer');
   if(S.prOn){const t=prayerTimesFor(h,dt);const c=prayCoords();
-    pe.innerHTML='<div class="dp-h">🕌 أوقات الصلاة — '+c.n+(h.m===9?' (رمضان)':'')+'</div><div class="dp-grid">'+
+    pe.innerHTML='<div class="dp-h">أوقات الصلاة · '+c.n+(h.m===9?' (رمضان)':'')+'</div><div class="dp-grid">'+
       PR_ROWS.map(r=>'<div class="dp-cell"><span class="dp-n">'+r[0]+'</span><span class="dp-t">'+fmtPray(t[r[1]])+'</span></div>').join('')+'</div>';
     pe.hidden=false;}
   else pe.hidden=true;
@@ -1076,7 +1076,7 @@ function openQibla(){closeSheets();showTab('qibla');}
    On launch, when the app comes back to the foreground, and every 30 minutes, read version.json from the site.
    If it lists a newer version than APP_VERSION, show a bar asking to update; "تحديث الآن" refreshes the cache and reloads.
    When publishing a new version: raise APP_VERSION here AND "version" in version.json to the same number. */
-const APP_VERSION='4.10';
+const APP_VERSION='4.11';
 (function(){
   if(location.protocol==='file:')return;
   const num=v=>String(v||'0').split('.').map(x=>parseInt(x,10)||0);
@@ -1094,7 +1094,7 @@ const APP_VERSION='4.10';
   function show(j){
     shown=true;
     const bar=document.createElement('div');bar.className='upd-bar';bar.setAttribute('role','status');
-    const t=document.createElement('div');t.className='upd-t';t.textContent='🔔 تحديث جديد متوفر · الإصدار '+arNum(String(j.version));
+    const t=document.createElement('div');t.className='upd-t';t.textContent='تحديث جديد متوفر · الإصدار '+arNum(String(j.version));
     if(j.notes){const sm=document.createElement('small');sm.textContent=String(j.notes);t.appendChild(sm);}
     const go=document.createElement('button');go.className='upd-go';go.textContent='تحديث الآن';
     const x=document.createElement('button');x.className='upd-x';x.setAttribute('aria-label','لاحقًا');x.textContent='✕';

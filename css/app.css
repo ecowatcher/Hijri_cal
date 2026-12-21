@@ -429,3 +429,109 @@
   .upd-bar .upd-x{order:1;}
   .upd-bar .upd-go{order:2;flex:1 1 100%;min-height:46px;}
   .ver-val{font-size:16px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;}
+
+  /* ===== v4.11 polish: one type scale, one card style, bigger touch targets ===== */
+  /* scale: 13 caption · 15 body-small · 16.5 body · 18 lead · 22 card title · 34 screen title */
+  :root{--r-card:24px;--r-inner:16px;--weekend-ink:#8a5f0f;}          /* weekend text was 3.2:1 on its tint; now ~5:1 */
+  html[data-theme="light"]{--weekend-ink:#8a5f0f;}
+  .screen > header{padding:22px 6px 6px;}
+  .bigtitle{font-size:34px;letter-spacing:0;}
+  .topbar .app-name{font-size:15px;}
+  .subtitle{font-size:16px;}
+  /* cards: surface + hairline border + soft shadow, same radius everywhere */
+  .today-card,.group,.cal,.ev,.ov-wrap,.mini{border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);}
+  .today-card{padding:18px;gap:14px;}
+  .group{padding:4px 18px;}
+  .cal{padding:14px 10px 16px;}
+  /* calendar grid */
+  .dow span{font-size:13.5px;padding:8px 0;}
+  .cell .hd{font-size:20px;font-weight:700;}
+  .cell .gd{font-size:11.5px;margin-top:4px;}
+  .grid{gap:4px;}
+  .legend{gap:10px 16px;margin:16px 6px 0;}
+  .lg:not(.icon-btn){font-size:13.5px;}
+  .lg i{width:10px;height:10px;}
+  /* month navigation */
+  .nav{margin:18px 2px 12px;}
+  .nav .mlabel{font-size:20px;font-weight:700;}
+  .nav .mlabel .chev{font-size:14px;}
+  .nav-actions{gap:8px;}
+  .icon-btn.nav-arrow{width:46px;height:46px;border-radius:14px;background:var(--surface);border:1px solid var(--line);}
+  .icon-btn.nav-arrow .ico{width:24px;height:24px;stroke-width:2.2;}
+  .today-chip{min-height:46px;padding:0 18px;font-size:15.5px;font-weight:700;}
+  .ref-seg button,.seg button{min-height:42px;font-size:15px;}
+  /* Today card */
+  .today-card .tc-h{font-size:24px;font-weight:800;}
+  .today-card .tc-g{font-size:15px;margin-top:5px;}
+  .today-card .tc-season{font-size:13.5px;padding:6px 12px;}
+  .today-card .tc-next{padding-top:14px;gap:10px;}
+  .today-card .tc-next .nx-l{font-size:16.5px;}
+  .today-card .tc-next .nx-c,.today-card .tc-next .nx-c{font-size:13.5px;padding:5px 12px;}
+  .tc-pray{margin-top:0;padding-top:14px;}
+  .tc-pray .tp-next{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;}
+  .tc-pray .tp-nn{font-size:20px;font-weight:800;color:var(--ink);}
+  .tc-pray .tp-cd{font-size:17px;font-weight:700;color:var(--accent-ink);font-variant-numeric:tabular-nums;}
+  .tc-pray .tp-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible;}
+  .tc-pray .tp-cell{min-width:0;padding:10px 4px;gap:4px;border-radius:var(--r-inner);}
+  .tc-pray .tp-n{font-size:14px;}
+  .tc-pray .tp-t{font-size:17px;}
+  .tc-ramadan{font-size:16px;padding:12px 14px;border-radius:var(--r-inner);}
+  /* occasions rows */
+  .ev{padding:14px 16px;gap:14px;margin-bottom:10px;}
+  .ev .badge{min-width:58px;padding:9px 4px;border-radius:var(--r-inner);}
+  .ev .badge .d{font-size:21px;}
+  .ev .badge .mo{font-size:12.5px;margin-top:3px;opacity:1;}
+  .ev .meta .t{font-size:16.5px;line-height:1.4;}
+  .ev .meta .s{font-size:14px;margin-top:3px;}
+  .daycount{font-size:13px;padding:3px 11px;margin-top:6px;}
+  .empty-ev{font-size:16px;color:var(--ink2);padding:26px 16px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r-card);}
+  #scrToday .sec-h,#scrEvents .sec-h,.sec-h{font-size:19px;font-weight:800;color:var(--ink);margin:26px 6px 12px;}
+  #scrEvents .nav .sec-h{font-size:19px;margin:0 4px;}
+  /* settings */
+  .grp-h{font-size:15px;font-weight:700;color:var(--ink2);margin:28px 8px 10px;}
+  .group .set-row{padding:16px 0;min-height:60px;}
+  .group .set-row .lab{font-size:16.5px;font-weight:600;}
+  .group .set-row .sub{font-size:13.5px;color:var(--ink2);margin-top:3px;line-height:1.5;}
+  .sel-input{font-size:15px;padding:10px 12px;min-height:44px;}
+  .num-input{min-height:44px;font-size:17px;}
+  .switch{width:54px;height:32px;}
+  .switch .knob{width:26px;height:26px;}
+  .switch input:checked + .track .knob{right:25px;}
+  .ver-val{font-size:17px;}
+  .credit{font-size:13.5px;color:var(--ink2);margin-top:22px;}
+  /* sheets */
+  .sheet h3{font-size:24px;}
+  .sheet .row{font-size:16px;padding:15px 0;}
+  .tag{font-size:14px;padding:9px 13px;}
+  .btn{font-size:16.5px;min-height:52px;border-radius:var(--r-inner);}
+  .linkbtn{font-size:15.5px;min-height:44px;}
+  .del{width:40px;height:40px;font-size:15px;}
+  .lf-colors{gap:12px;} .lf-colors button{width:36px;height:36px;}
+  .mark-colors{gap:12px;} .mark-colors button{width:36px;height:36px;}
+  .month-grid button{font-size:15.5px;min-height:52px;}
+  .ds-prayer{border-radius:var(--r-inner);}
+  .ds-prayer .dp-h{font-size:15px;}
+  .ds-prayer .dp-n{font-size:13.5px;}
+  .ds-prayer .dp-t{font-size:17px;}
+  .conv-block .cb-h{font-size:15px;}
+  .conv-out{font-size:17px;}
+  /* year views: smallest text was 7–8.5px */
+  .mini h4{font-size:15px;}
+  .mini .mdow span{font-size:11px;}
+  .mini .mc{font-size:12.5px;}
+  .ov .hd{font-size:11px;height:20px;line-height:20px;}
+  .ov .mlab{font-size:13px;}
+  .ov .oc .n{font-size:13px;}
+  .ov .oc .g{font-size:10px;}
+  .stat-card .st-lab{font-size:14px;}
+  .stats-title,.wheel-hint{font-size:14px;color:var(--ink2);}
+  /* qibla */
+  .qb-deg{font-size:24px;}
+  .qb-hint{font-size:16px;}
+  /* tab bar and update bar */
+  .tabbar .tab{font-size:14px;}
+  .upd-bar{font-size:16.5px;padding:14px 16px;border-radius:var(--r-card);}
+  .upd-bar .upd-go{font-size:16.5px;border-radius:var(--r-inner);}
+  .upd-bar .upd-x{min-width:44px;min-height:44px;}
+  .prompt-card{font-size:16.5px;padding:16px 18px;border-radius:var(--r-card);}
+  .toast{font-size:15px;}
