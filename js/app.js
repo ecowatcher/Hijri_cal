@@ -10,9 +10,9 @@ applyTheme();
 const IS_NATIVE=!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform());
 
 /* ---------- state ---------- */
-const today=new Date();
-const todayKey=today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate();
-const cur=gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate())); // today's hijri
+let today=new Date();                                   // updated in place at midnight (see the minute tick at the end)
+let todayKey=today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate();
+let cur=gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate())); // today's hijri
 let ref=store.get('ref','hijri');if(ref!=='hijri'&&ref!=='greg')ref='hijri';   // 'hijri' | 'greg'
 let focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate()); // anchor day (UTC)
 let selKey=null;
@@ -1055,9 +1055,11 @@ const APP_VERSION='4.11';
     x.addEventListener('click',()=>{bar.remove();});   // asks again next launch
     bar.append(t,go,x);document.body.appendChild(bar);
   }
-  setTimeout(()=>check(),3000);
-  setInterval(()=>check(),30*60*1000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+  if(!IS_NATIVE){            // inside the APK version.json is the bundled copy; the APK updater (notify.js) handles updates
+    setTimeout(()=>check(),3000);
+    setInterval(()=>check(),30*60*1000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+  }
 })();
 /* ---------- «حول التطبيق»: version and a manual update check ---------- */
 (function(){
@@ -1074,17 +1076,25 @@ const APP_VERSION='4.11';
     sub.textContent=msg;toast(msg);busy=false;
   });
 })();
-/* keep "today" and the next-prayer countdown fresh while the app stays open or comes back from background */
+/* keep "today" and the next-prayer countdown fresh while the app stays open or comes back from the background:
+   one tick on every minute boundary (skipped while hidden, caught up on return); at midnight the date moves in place,
+   without a reload, so an open sheet or a half-typed form survives */
 (function(){
   function dayKey(){const n=new Date();return n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate();}
-  function busy(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);}
+  function rollDay(){
+    const wasOnToday=gkey(focal)===gkey(dayUTC(today.getFullYear(),today.getMonth(),today.getDate()));
+    today=new Date();todayKey=dayKey();cur=gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate()));
+    if(wasOnToday)focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());   // the calendar was following today: keep following
+    render();
+  }
   function tick(){
     if(document.hidden)return;
-    if(dayKey()!==todayKey){if(!busy())location.reload();return;}   // new day → rebuild everything
-    try{renderTodayCard();}catch(e){}
+    try{if(dayKey()!==todayKey)rollDay();else renderTodayCard();}catch(e){}
   }
-  setInterval(tick,60000);
-  document.addEventListener('visibilitychange',tick);
+  let timer=null;
+  function next(){clearTimeout(timer);timer=setTimeout(()=>{tick();next();},60000-Date.now()%60000+50);}
+  next();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();next();}});
 })();
 /* app.js finished starting: later errors are logged by the browser, not shown as the recovery card */
 window.__bootOK=true;
