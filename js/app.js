@@ -541,7 +541,7 @@ function exportPrayerICS(){
   shareOrDownloadICS('prayer-times-'+icsDate(start)+'.ics',buildPrayerICS(start,365))
     .then(ok=>{if(ok)toast('تم تجهيز أوقات الصلاة لسنة كاملة');});
 }
-function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}
+function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);}
   t.textContent=msg;t.className='toast show';clearTimeout(toast._t);toast._t=setTimeout(()=>t.className='toast',1900);}
 
 $('dsAdd').addEventListener('click',()=>{
@@ -879,7 +879,7 @@ function showTab(t,fromPop){
   if(curTab==='qibla'&&typeof qbStop==='function')qbStop();
   curTab=t;
   document.querySelectorAll('.screen').forEach(sc=>sc.classList.toggle('on',sc.dataset.tab===t));
-  document.querySelectorAll('#tabbar .tab').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('#tabbar .tab').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   window.scrollTo(0,0);
   if(t==='events')refreshCounts();
   if(t==='settings'){const r=$('rowAlarmSetup');if(r)r.hidden=typeof window.__alarmSetup!=='function';}
