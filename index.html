@@ -18,13 +18,17 @@
 <body>
 <div class="app">
 <section class="screen on" id="scrToday" data-tab="today">
-  <header>
-    <div class="topbar"><span class="app-name">التقويم الهجري · أم القرى</span></div>
-    <h1 class="bigtitle">اليوم</h1>
+  <header class="today-head">
+    <h1 class="sr-only">اليوم</h1>
+    <div class="brandbar">
+      <div class="wordmark"><i data-icon="crescent-star"></i><span class="display">تقويمي</span></div>
+      <button class="city-chip" id="cityChip" hidden><i data-icon="pin"></i><span id="cityName">—</span></button>
+    </div>
   </header>
-  <div class="today-card" id="todayCard" hidden></div>
+  <div class="hero" id="todayCard" role="button" tabindex="0"></div>
+  <div class="pray-card" id="prayCard" hidden></div>
   <button class="prompt-card" id="prayPrompt" hidden>فعّل أوقات الصلاة والأذان من الإعدادات</button>
-  <div class="sec-h">القادم</div>
+  <h2 class="sec-h">القادم</h2>
   <div id="upList" class="list"></div>
 </section>
 

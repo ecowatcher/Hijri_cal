@@ -92,31 +92,78 @@ function nextEvent(){
   }
   return null;
 }
+/* moon phase from the Hijri day: age ≈ day − ½ (an Umm al-Qura month starts about a day after conjunction) */
+function moonPhase(hd){return Math.min(.999,Math.max(0,(hd-.5)/29.53));}
+function moonName(hd){return hd<=6?'هلال':hd<=8?'تربيع أول':hd<=13?'أحدب متزايد':hd<=15?'بدر':hd<=21?'أحدب متناقص':hd<=23?'تربيع أخير':'هلال متناقص';}
+/* the lit part of the disc; waxing is lit on the right. Pure geometry, no image. */
+function moonSVG(hd,size){
+  const p=moonPhase(hd),r=40,k=(1-Math.cos(2*Math.PI*p))/2,rx=(r*Math.abs(1-2*k)).toFixed(2);
+  const wax=p<.5,cres=k<.5;
+  const outer=wax?1:0, term=wax?(cres?0:1):(cres?1:0);
+  const lit='M0 '+(-r)+'A'+r+' '+r+' 0 0 '+outer+' 0 '+r+'A'+rx+' '+r+' 0 0 '+term+' 0 '+(-r)+'Z';
+  return '<svg class="moon" viewBox="-50 -50 100 100" width="'+size+'" height="'+size+'" aria-hidden="true" focusable="false">'+
+    '<circle r="'+r+'" class="moon-dark"/><path d="'+lit+'" class="moon-lit"/><circle r="'+(r+5)+'" class="moon-halo"/></svg>';
+}
+/* the day as the sun's path: sunrise→maghrib above the horizon (dhuhr, solar noon, sits at the top),
+   fajr and isha just below it at the two ends. Time flows right→left, like the text. */
+function sunPathSVG(t,nowH,np){
+  const W=320,H=118,cx=160,hy=92,rx=136,ry=72,cap=.34,span=t.maghrib-t.sunrise;
+  const ang=x=>{if(x<t.sunrise)return -Math.min(cap,Math.PI*(t.sunrise-x)/span);if(x>t.maghrib)return Math.PI+Math.min(cap,Math.PI*(x-t.maghrib)/span);return Math.PI*(x-t.sunrise)/span;};
+  const pt=a=>[cx+rx*Math.cos(a),hy-ry*Math.sin(a)];
+  const path=(a0,a1)=>{let d='';const n=Math.max(2,Math.ceil(Math.abs(a1-a0)/.06));for(let i=0;i<=n;i++){const q=pt(a0+(a1-a0)*i/n);d+=(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);}return d;};
+  const aS=ang(t.fajr),aE=ang(t.isha),aN=Math.max(aS,Math.min(aE,ang(nowH)));
+  let s='<svg class="sunpath" viewBox="0 0 '+W+' '+H+'" aria-hidden="true" focusable="false">'+
+    '<line class="sp-horizon" x1="10" y1="'+hy+'" x2="'+(W-10)+'" y2="'+hy+'"/>'+
+    '<path class="sp-future" d="'+path(aN,aE)+'"/>'+
+    (aN>aS?'<path class="sp-past" pathLength="1" d="'+path(aS,aN)+'"/>':'');
+  PR_ROWS.forEach(r=>{const q=pt(ang(t[r[1]]));const past=nowH>=t[r[1]];const next=np&&!np.tomorrow&&np.key===r[1];
+    s+='<circle class="sp-node'+(next?' next':past?' past':'')+'" cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(next?5.5:3.6)+'"/>';});
+  const m=pt(aN),day=nowH>=t.sunrise&&nowH<=t.maghrib;
+  if(day)s+='<circle class="sp-glow" cx="'+m[0].toFixed(1)+'" cy="'+m[1].toFixed(1)+'" r="13"/><circle class="sp-sun" cx="'+m[0].toFixed(1)+'" cy="'+m[1].toFixed(1)+'" r="7.5"/>';
+  else s+='<g transform="translate('+m[0].toFixed(1)+' '+m[1].toFixed(1)+')"><path class="sp-moon" d="M-.33-6.99A7 7 0 1 0 6.33 2.99A6 6 0 0 1-.33-6.99Z"/></g>';
+  return s+'</svg>';
+}
+let heroDrawn=false;
 function renderTodayCard(){
   const card=$('todayCard');if(!card)return;
   const dt=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());
   const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());
-  const hStr=arNum(cur.d)+' '+HMONTHS[cur.m-1]+' '+arNum(cur.y)+' هـ';
   const gStr=WDAYS[dt.getUTCDay()]+'، '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+' م';
-  const nx=nextEvent();
-  let nextHtml='';
-  if(nx){
-    const dc=daysCounter(nx.greg);
-    nextHtml='<div class="tc-next"><span class="nx-dot" style="background:'+nx.color+'"></span>'+
-      '<span class="nx-l">'+esc(nx.label)+'</span>'+
-      '<span class="nx-c">'+dc.t+'</span></div>';
-  }
-  let prayHtml='';
-  if(S.prOn){const np=nextPrayer();const dt0=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());const h0=gregToHijri(dt0);const t=prayerTimesFor(h0,dt0);
-    const items=PR_ROWS.map(r=>{const on=(!np.tomorrow&&np.key===r[1]);return '<div class="tp-cell'+(on?' on':'')+'"><span class="tp-n">'+r[0]+'</span><span class="tp-t">'+fmtPray(t[r[1]])+'</span></div>';}).join('');
-    prayHtml='<div class="tc-pray"><div class="tp-next"><span class="tp-nn">'+np.name+(np.tomorrow?' (غدًا)':'')+'</span><span class="tp-cd">'+prayCountdown(np.mins)+'</span></div><div class="tp-row">'+items+'</div></div>';
-    prayHtml+=ramadanLine();}
+  const white=cur.d>=13&&cur.d<=15;
   card.innerHTML=
-    '<div class="tc-top"><div><div class="tc-h">'+hStr+'</div><div class="tc-g">'+gStr+'</div></div>'+
-    '<span class="tc-season">'+seasonIcon(dt)+ses.n+'</span></div>'+
-    nextHtml+prayHtml;
+    '<div class="hero-main">'+
+      '<div class="hero-lock"><div class="hero-d display">'+arNum(cur.d)+'</div>'+
+        '<div class="hero-my"><div class="hero-m display">'+HMONTHS[cur.m-1]+'</div><div class="hero-y">'+arNum(cur.y)+' هـ</div></div></div>'+
+      '<div class="hero-moon">'+moonSVG(cur.d,64)+'<div class="hero-moon-n">'+moonName(cur.d)+'</div></div>'+
+    '</div>'+
+    '<div class="hero-g">'+gStr+'</div>'+
+    '<div class="hero-foot"><span class="hchip">'+ic('season-'+seasonKey(dt),{size:16})+ses.n+'</span>'+
+      (white?'<span class="hchip gold">'+ic('moon-full',{size:16})+'من الأيام البيض</span>':'')+'</div>';
+  card.setAttribute('aria-label','اليوم '+arNum(cur.d)+' '+HMONTHS[cur.m-1]+' '+arNum(cur.y)+' هـ، '+gStr+'. افتح تفاصيل اليوم');
   card.hidden=false;
   card.onclick=()=>{focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());selKey=gkey(focal);if(mode!=='month'){mode='month';}showTab('cal');render();openDay(cur,focal,eventsFor(cur,focal));};
+  card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.onclick();}};
+  /* city chip in the header */
+  const cc=$('cityChip');if(cc){cc.hidden=!S.prOn;const n=prayCoords().n;$('cityName').textContent=n;cc.setAttribute('aria-label','المدينة: '+n+'. تغيير من الإعدادات');}
+  /* prayer card */
+  const pc=$('prayCard');
+  if(pc){
+    if(S.prOn){
+      const np=nextPrayer();const t=prayerTimesFor(cur,dt);
+      const cn=cityNow();const nowH=cn.getUTCHours()+cn.getUTCMinutes()/60+cn.getUTCSeconds()/3600;
+      const fri=dt.getUTCDay()===5;
+      const nm=(k,n)=>(fri&&k==='dhuhr')?'الجمعة':n;
+      const items=PR_ROWS.map(r=>{const on=(!np.tomorrow&&np.key===r[1]);const past=!np.tomorrow&&!on&&nowH>=t[r[1]];
+        return '<div class="tp-cell'+(on?' on':past?' past':'')+'">'+ic('prayer-'+r[1],{size:20})+'<span class="tp-n">'+nm(r[1],r[0])+'</span><span class="tp-t">'+fmtPray(t[r[1]])+'</span></div>';}).join('');
+      const nextT=np.tomorrow?null:t[np.key];
+      pc.innerHTML='<div class="pc-head"><div class="pc-l"><div class="pc-name">'+nm(np.key,np.name)+(np.tomorrow?' <small>غدًا</small>':'')+'</div>'+
+          '<div class="pc-sub">'+(nextT!=null?fmtPray(nextT)+' · ':'')+esc(prayCoords().n)+'</div></div>'+
+          '<div class="pc-cd num" aria-live="off">'+prayCountdown(np.mins)+'</div></div>'+
+        sunPathSVG(t,nowH,np)+'<div class="tp-row">'+items+'</div>'+ramadanLine();
+      if(!heroDrawn){heroDrawn=true;pc.classList.add('draw');}else pc.classList.remove('draw');
+      pc.hidden=false;
+    }else pc.hidden=true;
+  }
   const pp=$('prayPrompt');if(pp)pp.hidden=!!S.prOn;
   renderUpcoming();
 }
@@ -906,6 +953,7 @@ function showTab(t,fromPop){
 }
 document.querySelectorAll('#tabbar .tab').forEach(b=>b.addEventListener('click',()=>{closeSheets();showTab(b.dataset.tab);}));
 (function(){const pp=$('prayPrompt');if(pp)pp.addEventListener('click',()=>showTab('settings'));
+  const cc=$('cityChip');if(cc)cc.addEventListener('click',()=>{showTab('settings');const s=$('prCity');if(s)setTimeout(()=>s.focus(),60);});
   const ra=$('rowAlarmSetup');if(ra)ra.addEventListener('click',()=>{if(typeof window.__alarmSetup==='function')window.__alarmSetup();});
   const ep=$('evPrev'),en=$('evNext');if(ep)ep.addEventListener('click',()=>{if(mode==='year'){mode='month';}shift(-1);});
   if(en)en.addEventListener('click',()=>{if(mode==='year'){mode='month';}shift(1);});})();
