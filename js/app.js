@@ -766,7 +766,7 @@ function renderMyEvents(){
 }
 function focusAfterDelete(listId,headId,at){const d=[...$(listId).querySelectorAll('.del')];const t=d[Math.min(at,d.length-1)]||$(headId);
   if(t){if(!t.matches('button'))t.setAttribute('tabindex','-1');t.focus();}}
-on('rowMyEv','click',()=>{closeSheets();renderMyEvents();openSheet('myEvSheet');});
+on('rowMyEv','click',()=>{swapSheets();renderMyEvents();openSheet('myEvSheet');});
 on('myEvClose','click',closeSheets);
 
 /* ---------- my leaves (date ranges) ---------- */
@@ -779,7 +779,7 @@ function openLeaveForm(startIso){
   const todayIso=isoKey(dayUTC(today.getFullYear(),today.getMonth(),today.getDate()));
   const s=startIso||todayIso;
   $('lfTitle').value='';$('lfStart').value=s;$('lfEnd').value=s;lfColor='g';renderLfColors();
-  closeSheets();openSheet('leaveFormSheet');setTimeout(()=>$('lfTitle').focus(),60);
+  swapSheets();openSheet('leaveFormSheet');setTimeout(()=>$('lfTitle').focus(),60);
 }
 on('lfCancel','click',closeSheets);
 on('lfSave','click',()=>{
@@ -811,7 +811,7 @@ function renderMyLeaves(){
     el.appendChild(row);
   });
 }
-on('rowMyLeaves','click',()=>{closeSheets();renderMyLeaves();openSheet('myLeaveSheet');});
+on('rowMyLeaves','click',()=>{swapSheets();renderMyLeaves();openSheet('myLeaveSheet');});
 on('myLeaveClose','click',closeSheets);
 on('leaveAddBtn','click',()=>openLeaveForm(null));
 on('dsAddLeaveBtn','click',()=>{if(sheetDay)openLeaveForm(isoKey(sheetDay.dt));});
@@ -907,7 +907,7 @@ function renderSearch(q){
       '<div class="meta" style="flex:1"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
       '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
     rowButton(row,'sr:'+gkey(dt)+':'+e.label,(e.leave?'إجازة: ':'')+e.label,h,dt,dc);
-    row.addEventListener('click',()=>{focal=new Date(dt.getTime());mode='month';selKey=gkey(dt);closeSheets();render();openDay(h,dt,eventsFor(h,dt));});
+    row.addEventListener('click',()=>{focal=new Date(dt.getTime());mode='month';selKey=gkey(dt);swapSheets();render();openDay(h,dt,eventsFor(h,dt));});
     el.appendChild(row);});
 }
 function openSearch(){buildSearchIndex();$('searchInput').value='';renderSearch('');openSheet('searchSheet');setTimeout(()=>$('searchInput').focus(),60);}
@@ -980,6 +980,9 @@ document.addEventListener('keydown',e=>{
   if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}
   else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus();}
 });
+/* go from one sheet straight to another: hide it but keep its history entry for the next sheet.
+   closeSheets() + openSheet() raced history.back() against pushState, so Android back later left the app. */
+function swapSheets(){flushNotes();hideAllSheets();}
 function closeSheets(){flushNotes();if(typeof qbStop==="function"&&curTab!=='qibla')qbStop();hideAllSheets();
   if(sheetPushed){sheetPushed=false; if(history.state&&history.state.hcsheet){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}}
 window.addEventListener('popstate',function(){
@@ -1079,7 +1082,7 @@ function renderUpcoming(){
         '<div class="meta"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
         '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
       rowButton(row,'up:'+gkey(dt)+':'+n,(e.leave?'إجازة: ':'')+e.label,h,dt,dc);
-      row.addEventListener('click',()=>{focal=dt;selKey=gkey(dt);openDay(h,dt,evs);});
+      row.addEventListener('click',()=>{focal=dt;mode='month';selKey=gkey(dt);render();openDay(h,dt,evs);});   // keep the calendar on that month
       el.appendChild(row);});
   }
   if(!n)el.innerHTML='<div class="empty-ev">لا مناسبات قادمة</div>';
