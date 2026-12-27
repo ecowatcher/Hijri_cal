@@ -141,17 +141,19 @@
       return r;
     }
     function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
+    function elc(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function tqi(name) { try { return window.TQIcons ? window.TQIcons.svg(name, { size: 22 }) : ''; } catch (e) { return ''; } }
     var sheet = null;
     function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
     function row(title, desc, ok, label, act) {
-      var r = el('div', 'display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line);');
-      var t = el('div', 'flex:1;');
-      t.appendChild(el('div', 'font-size:16px;font-weight:700;color:var(--ink);', title));
-      t.appendChild(el('div', 'font-size:14px;color:var(--ink2);margin-top:3px;line-height:1.5;', desc));
+      var r = elc('div', 'as-row');
+      var t = elc('div', 'as-txt');
+      t.appendChild(elc('div', 'as-t', title));
+      t.appendChild(elc('div', 'as-d', desc));
       r.appendChild(t);
-      if (ok) r.appendChild(el('span', 'font-size:15px;font-weight:700;color:var(--fest);white-space:nowrap;', '✓ مفعّل'));
+      if (ok) { var okEl = elc('span', 'as-ok'); okEl.innerHTML = tqi('check'); okEl.appendChild(document.createTextNode('مفعّل')); r.appendChild(okEl); }
       else {
-        var b = el('button', 'min-height:42px;padding:0 16px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer;', label);
+        var b = elc('button', 'as-btn', label);
         b.addEventListener('click', act); r.appendChild(b);
       }
       return r;
@@ -163,10 +165,11 @@
       if (allOk) { if (sheet) { closeSheet(); reschedule(); } return; }
       if (!force && !sheet && Date.now() < (Number(localStorage.getItem(SNOOZE_KEY)) || 0)) return;
       closeSheet();
-      sheet = el('div', 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;direction:rtl;');
-      var card = el('div', 'width:100%;max-width:560px;background:var(--surface);color:var(--ink);border-radius:26px 26px 0 0;padding:22px 20px calc(18px + var(--safe-b,0px));box-shadow:var(--shadow);font-family:var(--ff);');
-      card.appendChild(el('div', 'font-size:20px;font-weight:800;margin-bottom:6px;', '🕌 جهّز الأذان ليصل في وقته'));
-      card.appendChild(el('div', 'font-size:15px;color:var(--ink2);line-height:1.6;margin-bottom:6px;', 'بدون هذي الإعدادات ممكن يتأخر الأذان أو ما ينطلق.'));
+      sheet = elc('div', 'as-scrim');
+      var card = elc('div', 'as-card');
+      card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'asTitle');
+      var ttl = elc('h2', 'as-title'); ttl.id = 'asTitle'; ttl.innerHTML = tqi('mosque'); ttl.appendChild(document.createTextNode('جهّز الأذان ليصل في وقته')); card.appendChild(ttl);
+      card.appendChild(elc('div', 'as-lead', 'بدون هذي الإعدادات ممكن يتأخر الأذان أو ما ينطلق.'));
       card.appendChild(row('الإشعارات', 'عشان يظهر التنبيه ويشتغل صوت الأذان.', r.notif, 'سماح', async function () {
         try { await LN.requestPermissions(); } catch (e) {} showSetup(true);
       }));
@@ -180,13 +183,13 @@
         var tip = r.maker.indexOf('samsung') >= 0
           ? 'في سامسونج: الإعدادات ← البطارية ← حدود استخدام الخلفية ← أضف التطبيق إلى «التطبيقات التي لا تدخل في وضع السكون أبدًا».'
           : 'في جوالك: من إعدادات التطبيق خلّ البطارية «بدون قيود» وفعّل «التشغيل التلقائي».';
-        var tipRow = el('div', 'padding:14px 0;border-top:1px solid var(--line);');
-        tipRow.appendChild(el('div', 'font-size:14.5px;color:var(--ink);line-height:1.6;', tip));
-        var ab = el('button', 'margin-top:10px;min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--accent-ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;', 'فتح إعدادات التطبيق');
+        var tipRow = elc('div', 'as-tip');
+        tipRow.appendChild(elc('div', 'as-tip-t', tip));
+        var ab = elc('button', 'as-tip-btn', 'فتح إعدادات التطبيق');
         ab.addEventListener('click', function () { if (Power) Power.openAppSettings(); });
         tipRow.appendChild(ab); card.appendChild(tipRow);
       }
-      var later = el('button', 'width:100%;margin-top:8px;min-height:44px;border:0;background:none;color:var(--ink2);font:inherit;font-size:15px;font-weight:600;cursor:pointer;', 'لاحقًا');
+      var later = elc('button', 'as-later', 'لاحقًا');
       later.addEventListener('click', function () { localStorage.setItem(SNOOZE_KEY, String(Date.now() + 3 * 86400000)); closeSheet(); });
       card.appendChild(later);
       sheet.appendChild(card);

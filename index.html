@@ -4,58 +4,57 @@
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#0b1f3a" media="(prefers-color-scheme: dark)" />
-<meta name="theme-color" content="#f3f4f8" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#F5F0E6" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>التقويم الهجري</title>
+<title>تقويمي</title>
+<script>/* paint the right theme first; applyTheme() in js/app.js stays the source of truth */try{var t=JSON.parse(localStorage.getItem("theme")||'"auto"');if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-512.png" />
+<link rel="stylesheet" href="css/fonts.css" />
 <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
 <div class="app">
 <section class="screen on" id="scrToday" data-tab="today">
-  <header>
-    <div class="topbar"><span class="app-name">التقويم الهجري · أم القرى</span></div>
-    <h1 class="bigtitle">اليوم</h1>
+  <header class="today-head">
+    <h1 class="sr-only">اليوم</h1>
+    <div class="brandbar">
+      <div class="wordmark"><i data-icon="crescent-star"></i><span class="display">تقويمي</span></div>
+      <button class="city-chip" id="cityChip" hidden><i data-icon="pin"></i><span id="cityName">—</span></button>
+    </div>
   </header>
-  <div class="today-card" id="todayCard" hidden></div>
+  <div class="hero" id="todayCard" role="button" tabindex="0"></div>
+  <div class="pray-card" id="prayCard" hidden></div>
   <button class="prompt-card" id="prayPrompt" hidden>فعّل أوقات الصلاة والأذان من الإعدادات</button>
-  <div class="sec-h">القادم</div>
-  <div id="upList"></div>
+  <h2 class="sec-h">القادم</h2>
+  <div id="upList" class="list"></div>
 </section>
 
 <section class="screen" id="scrCal" data-tab="cal">
-  <header>
-    <div class="title-row">
-      <div class="bigtitle" id="bigTitle">—</div>
+  <header class="cal-head">
+    <div class="cal-bar">
+      <div class="seg ref-seg" id="refSeg" role="group" aria-label="نوع التقويم">
+        <button data-r="hijri" class="on">هجري</button>
+        <button data-r="greg">ميلادي</button>
+      </div>
       <div class="title-actions">
-        <button class="icon-btn lg" id="btnSearch" aria-label="بحث"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
-        <button class="icon-btn lg" id="viewToggle" aria-label="عرض السنة"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button>
-        <button class="icon-btn lg" id="btnConvert" aria-label="محوّل وحاسبة التواريخ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3.5v3M16 3.5v3M9 14.5h6M13 12.5l2 2-2 2"/></svg></button>
+        <button class="icon-btn" id="btnSearch" aria-label="بحث"><i data-icon="search"></i></button>
+        <button class="icon-btn" id="btnConvert" aria-label="محوّل وحاسبة التواريخ"><i data-icon="convert"></i></button>
+        <button class="icon-btn" id="viewToggle" aria-label="عرض السنة"><i data-icon="year-grid"></i></button>
       </div>
     </div>
-    <div class="subtitle" id="subTitle">—</div>
-    <div class="season" id="seasonChip" hidden></div>
+    <div class="cal-title">
+      <h1 class="cal-h1"><button class="mtitle" id="monthLabel" aria-label="انتقل إلى تاريخ"><span class="display" id="bigTitle">—</span><span class="chev"><i data-icon="chevron-down"></i></span></button></h1>
+      <div class="nav-actions">
+        <button class="today-chip" id="todayBtn">اليوم</button>
+        <button class="icon-btn nav-arrow" id="prevBtn" aria-label="الشهر السابق"><i data-icon="chevron-back"></i></button>
+        <button class="icon-btn nav-arrow" id="nextBtn" aria-label="الشهر التالي"><i data-icon="chevron-forward"></i></button>
+      </div>
+    </div>
+    <div class="cal-sub"><span class="subtitle" id="subTitle">—</span><span class="season" id="seasonChip" hidden></span><span id="mlText" hidden>—</span></div>
   </header>
-
-  <div class="ref-seg-wrap">
-    <div class="seg ref-seg" id="refSeg">
-      <button data-r="hijri" class="on">هجري</button>
-      <button data-r="greg">ميلادي</button>
-    </div>
-  </div>
-
-  <div class="nav">
-    <div class="mlabel" id="monthLabel"><span id="mlText">—</span><span class="chev">▾</span></div>
-    <div class="nav-actions">
-      <button class="today-chip" id="todayBtn">اليوم</button>
-      <button class="icon-btn nav-arrow" id="prevBtn" aria-label="الشهر السابق"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></svg></button>
-      <button class="icon-btn nav-arrow" id="nextBtn" aria-label="الشهر التالي"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
-    </div>
-  </div>
 
   <div class="cal" id="cal">
     <div class="dow" id="dow"></div>
@@ -71,101 +70,118 @@
 <section class="screen" id="scrEvents" data-tab="events">
   <header><h1 class="bigtitle">المناسبات</h1></header>
   <div class="group">
-  <div class="set-row" id="rowMyEv" style="cursor:pointer;">
-    <div><div class="lab">مناسباتي</div><div class="sub" id="myEvCount">إضافة وحذف مناسباتك الخاصة</div></div>
-    <span style="color:var(--ink3);font-size:18px;">‹</span>
+  <div class="set-row" id="rowMyEv">
+    <span class="lead violet" aria-hidden="true"><i data-icon="bookmark"></i></span>
+    <div class="txt"><div class="lab">مناسباتي</div><div class="sub" id="myEvCount">إضافة وحذف مناسباتك الخاصة</div></div>
+    <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
-  <div class="set-row" id="rowMyLeaves" style="cursor:pointer;">
-    <div><div class="lab">إجازاتي</div><div class="sub" id="myLeaveCount">فترات إجازة ممتدّة (من–إلى)</div></div>
-    <span style="color:var(--ink3);font-size:18px;">‹</span>
+  <div class="set-row" id="rowMyLeaves">
+    <span class="lead green" aria-hidden="true"><i data-icon="palm"></i></span>
+    <div class="txt"><div class="lab">إجازاتي</div><div class="sub" id="myLeaveCount">فترات إجازة ممتدّة (من–إلى)</div></div>
+    <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   </div>
   <div class="nav">
-    <div class="sec-h" id="evHead">مناسبات هذا الشهر</div>
+    <h2 class="sec-h" id="evHead">مناسبات هذا الشهر</h2>
     <div class="nav-actions">
-      <button class="icon-btn nav-arrow" id="evPrev" aria-label="الشهر السابق"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></svg></button>
-      <button class="icon-btn nav-arrow" id="evNext" aria-label="الشهر التالي"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+      <button class="icon-btn nav-arrow" id="evPrev" aria-label="الشهر السابق"><i data-icon="chevron-back"></i></button>
+      <button class="icon-btn nav-arrow" id="evNext" aria-label="الشهر التالي"><i data-icon="chevron-forward"></i></button>
     </div>
   </div>
-  <div id="evList"></div>
+  <div id="evList" class="list"></div>
 </section>
 
 <section class="screen" id="scrQibla" data-tab="qibla">
   <header><h1 class="bigtitle">اتجاه القبلة</h1></header>
-  <div class="group qb-card">
-  <div class="qb-wrap">
-    <div class="qb-dial" id="qbDial">
-      <span class="qb-n">ش</span><span class="qb-e">شر</span><span class="qb-s">ج</span><span class="qb-w">غ</span>
-      <div class="qb-needle" id="qbNeedle"><span class="qb-kaaba">🕋</span></div>
+  <div class="qb-card">
+    <div class="qb-compass" id="qbCompass">
+      <span class="qb-index" aria-hidden="true"></span>
+      <div class="qb-clip"><div class="qb-dial" id="qbDial"><svg id="qbSvg" viewBox="-170 -170 340 340" aria-hidden="true" focusable="false"></svg></div></div>
     </div>
-  </div>
-  <div class="qb-deg" id="qbDeg">—</div>
-  <div class="qb-hint" id="qbHint">ضع الجوال مسطّحًا وأدِر جسمك حتى يصير السهم للأعلى.</div>
-    <button class="btn ghost" id="qbStart" style="width:100%;margin-top:10px;">تشغيل البوصلة</button>
+    <div class="qb-deg" id="qbDeg" role="status" aria-live="polite">—</div>
+    <div class="qb-meta" id="qbMeta"></div>
+    <div class="qb-hint" id="qbHint"></div>
+    <button class="btn ghost" id="qbStart" hidden>تشغيل البوصلة</button>
   </div>
 </section>
 
 <section class="screen" id="scrSettings" data-tab="settings">
   <header><h1 class="bigtitle">الإعدادات</h1></header>
-  <h2 class="grp-h">أوقات الصلاة والأذان</h2>
+  <h2 class="grp-h">الصلاة والموقع</h2>
   <div class="group">
   <div class="set-row">
-    <div><div class="lab">إظهار أوقات الصلاة</div><div class="sub">في بطاقة اليوم وتفاصيل كل يوم</div></div>
-    <label class="switch"><input type="checkbox" id="prOn"><span class="track"><span class="knob"></span></span></label>
+    <span class="lead" aria-hidden="true"><i data-icon="mosque"></i></span>
+    <div class="txt"><div class="lab">إظهار أوقات الصلاة</div><div class="sub">في بطاقة اليوم وتفاصيل كل يوم</div></div>
+    <label class="switch"><input type="checkbox" id="prOn" role="switch" aria-label="إظهار أوقات الصلاة"><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">المدينة</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="city"></i></span>
+    <div class="txt"><div class="lab">المدينة</div></div>
     <select id="prCity" class="sel-input"></select>
   </div>
   <div class="set-row" id="prGpsRow" style="display:none;">
-    <div><div class="lab">إحداثياتي</div><div class="sub" id="prCoordLbl">لم تُحدَّد بعد</div></div>
-    <button class="btn ghost" id="prGpsBtn" style="padding:8px 12px;">📍 تحديد</button>
+    <span class="lead" aria-hidden="true"><i data-icon="gps"></i></span>
+    <div class="txt"><div class="lab">إحداثياتي</div><div class="sub" id="prCoordLbl">لم تُحدَّد بعد</div></div>
+    <button class="btn ghost" id="prGpsBtn" style="flex:none;padding:0 14px;"><i data-icon="gps"></i><span>تحديد</span></button>
   </div>
   <div class="set-row" id="prCustomRow" style="display:none;">
-    <div><div class="lab">إحداثيات يدوية</div><div class="sub">العرض · الطول</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="globe"></i></span>
+    <div class="txt"><div class="lab">إحداثيات يدوية</div><div class="sub">العرض · الطول</div></div>
     <div style="display:flex;gap:6px;"><input id="prLat" class="num-input" type="number" step="0.0001"><input id="prLng" class="num-input" type="number" step="0.0001"></div>
   </div>
   <div class="set-row">
-    <div><div class="lab">طريقة الحساب</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="method"></i></span>
+    <div class="txt"><div class="lab">طريقة الحساب</div></div>
     <select id="prMethod" class="sel-input"></select>
   </div>
   <div class="set-row">
-    <div><div class="lab">مذهب العصر</div><div class="sub">العصر عند الجمهور أبكر من الحنفي</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="asr"></i></span>
+    <div class="txt"><div class="lab">مذهب العصر</div><div class="sub">العصر عند الجمهور أبكر من الحنفي</div></div>
     <select id="prAsr" class="sel-input"><option value="standard">الجمهور/الشافعي</option><option value="hanafi">الحنفي</option></select>
   </div>
+  </div>
+  <h2 class="grp-h">الأذان والتنبيهات</h2>
+  <div class="group">
   <div class="set-row">
-    <div><div class="lab">الأذان الأول للجمعة</div><div class="sub">قبل الظهر (الخطبة) بـ — تقديري يختلف بالمسجد</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="friday"></i></span>
+    <div class="txt"><div class="lab">الأذان الأول للجمعة</div><div class="sub">قبل الظهر (الخطبة) بـ — تقديري يختلف بالمسجد</div></div>
     <select id="prFirstAdhan" class="sel-input">
       <option value="20">٢٠ دقيقة</option><option value="25">٢٥ دقيقة</option><option value="30">٣٠ دقيقة</option>
     </select>
   </div>
   <div class="set-row">
-    <div><div class="lab">تذكير قبل الأذان</div><div class="sub">في تطبيق الجوال</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="bell"></i></span>
+    <div class="txt"><div class="lab">تذكير قبل الأذان</div><div class="sub">في تطبيق الجوال</div></div>
     <select id="prPre" class="sel-input">
       <option value="0">بدون</option><option value="5">٥ دقائق</option><option value="10">١٠ دقائق</option><option value="15">١٥ دقيقة</option><option value="20">٢٠ دقيقة</option><option value="30">٣٠ دقيقة</option>
     </select>
   </div>
   <div class="set-row">
-    <div><div class="lab">صوت تنبيه الصلاة</div><div class="sub">في تطبيق الجوال</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="volume"></i></span>
+    <div class="txt"><div class="lab">صوت تنبيه الصلاة</div><div class="sub">في تطبيق الجوال</div></div>
     <select id="prSound" class="sel-input"><option value="adhan">الأذان</option><option value="tone">نغمة الجوال</option><option value="silent">بدون صوت</option></select>
   </div>
   <div class="set-row">
-    <div><div class="lab">تنبيه الأيام الفاضلة</div><div class="sub">الأيام البيض، عرفة، تاسوعاء وعاشوراء، رمضان والعيدين — مساء اليوم السابق</div></div>
-    <label class="switch"><input type="checkbox" id="prDays"><span class="track"><span class="knob"></span></span></label>
+    <span class="lead gold" aria-hidden="true"><i data-icon="star-crescent"></i></span>
+    <div class="txt"><div class="lab">تنبيه الأيام الفاضلة</div><div class="sub">الأيام البيض، عرفة، تاسوعاء وعاشوراء، رمضان والعيدين — مساء اليوم السابق</div></div>
+    <label class="switch"><input type="checkbox" id="prDays" role="switch" aria-label="تنبيه الأيام الفاضلة"><span class="track"><span class="knob"></span></span></label>
   </div>
-  <div class="set-row" id="rowPrayerExport" style="cursor:pointer;">
-    <div><div class="lab">تصدير أوقات الصلاة (.ics)</div><div class="sub">سنة كاملة بمنبّهات — استوردها في تقويم جهازك</div></div>
-    <span style="color:var(--ink3);font-size:18px;">⤓</span>
+  <div class="set-row" id="rowPrayerExport">
+    <span class="lead gold" aria-hidden="true"><i data-icon="calendar-download"></i></span>
+    <div class="txt"><div class="lab">تصدير أوقات الصلاة (.ics)</div><div class="sub">سنة كاملة بمنبّهات — استوردها في تقويم جهازك</div></div>
+    <span class="trail" aria-hidden="true"><i data-icon="download"></i></span>
   </div>
-  <div class="set-row" id="rowAlarmSetup" style="cursor:pointer;" hidden>
-    <div><div class="lab">جاهزية تنبيهات الأذان</div><div class="sub">البطارية والمنبّهات الدقيقة</div></div>
-    <span style="color:var(--ink3);font-size:18px;">‹</span>
+  <div class="set-row" id="rowAlarmSetup" hidden>
+    <span class="lead gold" aria-hidden="true"><i data-icon="shield-check"></i></span>
+    <div class="txt"><div class="lab">جاهزية تنبيهات الأذان</div><div class="sub">البطارية والمنبّهات الدقيقة</div></div>
+    <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   </div>
   <h2 class="grp-h">التقويم</h2>
   <div class="group">
   <div class="set-row">
-    <div><div class="lab">المظهر</div></div>
+    <span class="lead violet" aria-hidden="true"><i data-icon="palette"></i></span>
+    <div class="txt"><div class="lab">المظهر</div></div>
     <div class="seg" id="themeSeg">
       <button data-t="auto" class="on">تلقائي</button>
       <button data-t="light">فاتح</button>
@@ -173,35 +189,43 @@
     </div>
   </div>
   <div class="set-row">
-    <div><div class="lab">المناسبات الدينية</div><div class="sub">رأس السنة، عاشوراء، رمضان، الأعياد…</div></div>
-    <label class="switch"><input type="checkbox" id="optFest" checked><span class="track"><span class="knob"></span></span></label>
+    <span class="lead gold" aria-hidden="true"><i data-icon="star-crescent"></i></span>
+    <div class="txt"><div class="lab">المناسبات الدينية</div><div class="sub">رأس السنة، عاشوراء، رمضان، الأعياد…</div></div>
+    <label class="switch"><input type="checkbox" id="optFest" role="switch" aria-label="المناسبات الدينية" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">صرف الرواتب</div><div class="sub">إظهار يوم الراتب في التقويم</div></div>
-    <label class="switch"><input type="checkbox" id="optPay" checked><span class="track"><span class="knob"></span></span></label>
+    <span class="lead slate" aria-hidden="true"><i data-icon="wallet"></i></span>
+    <div class="txt"><div class="lab">صرف الرواتب</div><div class="sub">إظهار يوم الراتب في التقويم</div></div>
+    <label class="switch"><input type="checkbox" id="optPay" role="switch" aria-label="صرف الرواتب" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">يوم الصرف (ميلادي)</div><div class="sub">افتراضي ٢٥ من كل شهر</div></div>
+    <span class="lead slate" aria-hidden="true"><i data-icon="calendar"></i></span>
+    <div class="txt"><div class="lab">يوم الصرف (ميلادي)</div><div class="sub">افتراضي ٢٥ من كل شهر</div></div>
     <input id="optSalaryDay" type="number" min="1" max="28" class="num-input" value="25">
   </div>
   <div class="set-row">
-    <div><div class="lab">تقديم للخميس</div><div class="sub">إن صادف يوم الصرف الجمعة أو السبت</div></div>
-    <label class="switch"><input type="checkbox" id="optSalaryShift" checked><span class="track"><span class="knob"></span></span></label>
+    <span class="lead slate" aria-hidden="true"><i data-icon="calendar-range"></i></span>
+    <div class="txt"><div class="lab">تقديم للخميس</div><div class="sub">إن صادف يوم الصرف الجمعة أو السبت</div></div>
+    <label class="switch"><input type="checkbox" id="optSalaryShift" role="switch" aria-label="تقديم الراتب للخميس" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">المناسبات الوطنية</div><div class="sub">اليوم الوطني، التأسيس، يوم العلم</div></div>
-    <label class="switch"><input type="checkbox" id="optNat" checked><span class="track"><span class="knob"></span></span></label>
+    <span class="lead green" aria-hidden="true"><i data-icon="flag"></i></span>
+    <div class="txt"><div class="lab">المناسبات الوطنية</div><div class="sub">اليوم الوطني، التأسيس، يوم العلم</div></div>
+    <label class="switch"><input type="checkbox" id="optNat" role="switch" aria-label="المناسبات الوطنية" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">إجازات المدارس</div><div class="sub">تقديرية حول الأعياد والمناسبات الرسمية</div></div>
-    <label class="switch"><input type="checkbox" id="optSchool" checked><span class="track"><span class="knob"></span></span></label>
+    <span class="lead slate" aria-hidden="true"><i data-icon="school"></i></span>
+    <div class="txt"><div class="lab">إجازات المدارس</div><div class="sub">تقديرية حول الأعياد والمناسبات الرسمية</div></div>
+    <label class="switch"><input type="checkbox" id="optSchool" role="switch" aria-label="إجازات المدارس" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">إظهار تاريخ التقويم الآخر</div><div class="sub">الرقم الصغير أسفل كل يوم</div></div>
-    <label class="switch"><input type="checkbox" id="optGreg" checked><span class="track"><span class="knob"></span></span></label>
+    <span class="lead" aria-hidden="true"><i data-icon="calendar-dual"></i></span>
+    <div class="txt"><div class="lab">إظهار تاريخ التقويم الآخر</div><div class="sub">الرقم الصغير أسفل كل يوم</div></div>
+    <label class="switch"><input type="checkbox" id="optGreg" role="switch" aria-label="إظهار تاريخ التقويم الآخر" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">منبّه الأحداث</div><div class="sub">يُضاف داخل ملف ICS فيذكّرك تقويم جهازك</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="alarm"></i></span>
+    <div class="txt"><div class="lab">منبّه الأحداث</div><div class="sub">يُضاف داخل ملف ICS فيذكّرك تقويم جهازك</div></div>
     <select id="optReminder" class="sel-input">
       <option value="none">بدون</option>
       <option value="morning">صباح اليوم (٨ ص)</option>
@@ -213,72 +237,80 @@
   </div>
   <h2 class="grp-h">أدوات</h2>
   <div class="group">
-  <div class="set-row" id="rowConvert" style="cursor:pointer;">
-    <div><div class="lab">محوّل وحاسبة التواريخ</div><div class="sub">هجري↔ميلادي · الفرق بين تاريخين</div></div>
-    <span style="color:var(--ink3);font-size:18px;">‹</span>
+  <div class="set-row" id="rowConvert">
+    <span class="lead" aria-hidden="true"><i data-icon="convert"></i></span>
+    <div class="txt"><div class="lab">محوّل وحاسبة التواريخ</div><div class="sub">هجري↔ميلادي · الفرق بين تاريخين</div></div>
+    <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
-  <div class="set-row" id="rowExport" style="cursor:pointer;">
-    <div><div class="lab">تصدير مناسبات السنة (.ics)</div><div class="sub">استوردها في تقويم سامسونج أو جوجل</div></div>
-    <span style="color:var(--ink3);font-size:18px;">⤓</span>
+  <div class="set-row" id="rowExport">
+    <span class="lead" aria-hidden="true"><i data-icon="calendar-download"></i></span>
+    <div class="txt"><div class="lab">تصدير مناسبات السنة (.ics)</div><div class="sub">استوردها في تقويم سامسونج أو جوجل</div></div>
+    <span class="trail" aria-hidden="true"><i data-icon="download"></i></span>
   </div>
   </div>
   <h2 class="grp-h">حول التطبيق</h2>
   <div class="group">
   <div class="set-row">
-    <div><div class="lab">الإصدار</div><div class="sub">التقويم الهجري · أم القرى</div></div>
+    <span class="lead neutral" aria-hidden="true"><i data-icon="info"></i></span>
+    <div class="txt"><div class="lab">الإصدار</div><div class="sub">تقويمي · تقويم أم القرى</div></div>
     <span class="ver-val" id="aboutVer">—</span>
   </div>
-  <div class="set-row" id="rowCheckUpd" style="cursor:pointer;">
-    <div><div class="lab">البحث عن تحديث</div><div class="sub" id="checkUpdSub">يتأكد الحين من وجود إصدار أحدث</div></div>
-    <span style="color:var(--accent-ink);font-size:18px;">⟳</span>
+  <div class="set-row" id="rowCheckUpd">
+    <span class="lead neutral" aria-hidden="true"><i data-icon="update"></i></span>
+    <div class="txt"><div class="lab">البحث عن تحديث</div><div class="sub" id="checkUpdSub">يتأكد الحين من وجود إصدار أحدث</div></div>
+    <span class="trail" aria-hidden="true" style="color:var(--accent-ink)"><i data-icon="refresh"></i></span>
   </div>
   </div>
-  <div class="credit">
-    يعتمد على تقويم أم القرى الرسمي للمملكة العربية السعودية
-  </div>
+  <div class="credit"><div class="credit-mark"><i data-icon="crescent-star"></i><span class="display">تقويمي</span></div>يعتمد على تقويم أم القرى الرسمي للمملكة العربية السعودية</div>
 </section>
 </div>
-<nav class="tabbar" id="tabbar" role="tablist" aria-label="أقسام التطبيق">
-  <button class="tab on" role="tab" data-tab="today" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span>اليوم</span></button>
-  <button class="tab" role="tab" data-tab="cal" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>التقويم</span></button>
-  <button class="tab" role="tab" data-tab="events" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.4 5 5.4.6-4 3.7 1.1 5.4L12 15.5l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/></svg><span>المناسبات</span></button>
-  <button class="tab" role="tab" data-tab="qibla" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>القبلة</span></button>
-  <button class="tab" role="tab" data-tab="settings" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>الإعدادات</span></button>
+<nav class="tabbar" id="tabbar" aria-label="أقسام التطبيق">
+  <button class="tab on" data-tab="today" aria-current="page"><i data-icon="tab-today"></i><span>اليوم</span></button>
+  <button class="tab" data-tab="cal"><i data-icon="tab-calendar"></i><span>التقويم</span></button>
+  <button class="tab" data-tab="events"><i data-icon="stars"></i><span>المناسبات</span></button>
+  <button class="tab" data-tab="qibla"><i data-icon="tab-qibla"></i><span>القبلة</span></button>
+  <button class="tab" data-tab="settings"><i data-icon="tab-settings"></i><span>الإعدادات</span></button>
 </nav>
 
 
 <!-- Day detail sheet -->
 <div class="scrim" id="scrim"></div>
-<div class="sheet" id="daySheet">
+<div class="sheet" id="daySheet" role="dialog" aria-modal="true" aria-labelledby="dsTitle">
   <div class="grab"></div>
-  <h3 id="dsTitle">—</h3>
-  <div class="greg" id="dsGreg">—</div>
+  <div class="sheet-head ds-head">
+    <span class="ds-moon" id="dsMoon" aria-hidden="true"></span>
+    <div class="sh-txt">
+      <h2 class="display" id="dsTitle">—</h2>
+      <div class="greg" id="dsGreg">—</div>
+    </div>
+    <button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button>
+  </div>
   <div id="dsTags"></div>
-  <button class="linkbtn" id="dsAddEvBtn">＋ مناسبة لهذا اليوم</button>
-  <button class="linkbtn" id="dsAddLeaveBtn" style="margin-right:16px;">🏖 إجازة تبدأ من هنا</button>
+  <div class="ds-actions">
+    <button class="act" id="dsAddEvBtn"><i data-icon="calendar-plus"></i><span>مناسبة</span></button>
+    <button class="act" id="dsAddLeaveBtn"><i data-icon="palm"></i><span>إجازة من هنا</span></button>
+    <button class="act" id="dsShare"><i data-icon="share"></i><span>مشاركة صورة</span></button>
+    <button class="act" id="dsAdd"><i data-icon="calendar-download"></i><span>تقويم الجهاز</span></button>
+  </div>
   <div class="addrow" id="dsAddRow">
-    <input id="dsEvTitle" type="text" placeholder="اسم المناسبة" maxlength="40" />
+    <input id="dsEvTitle" type="text" placeholder="اسم المناسبة" maxlength="40" aria-label="اسم المناسبة" />
     <button class="btn primary" id="dsEvSave">حفظ</button>
   </div>
-  <div class="mark-colors" id="dsMarkColors" style="display:none;"></div>
-  <div class="ds-note-lab">📝 مفكرة اليوم</div>
-  <textarea class="note-area" id="dsNote" placeholder="اكتب ملاحظة لهذا اليوم… (تُحفظ تلقائيًا)" maxlength="2000"></textarea>
-  <div class="row"><span class="k">اليوم</span><span class="v" id="dsWeekday">—</span></div>
-  <div class="row"><span class="k">التاريخ الميلادي</span><span class="v" id="dsGregFull">—</span></div>
-  <div class="row"><span class="k">الموسم</span><span class="v" id="dsSeason">—</span></div>
+  <div class="mark-colors" id="dsMarkColors" style="display:none;" role="group" aria-label="لون العلامة"></div>
   <div id="dsPrayer" class="ds-prayer" hidden></div>
-  <div class="sheet-actions">
-    <button class="btn primary" id="dsShare">📷 مشاركة كصورة</button>
-    <button class="btn ghost" id="dsAdd">إضافة (.ics)</button>
-    <button class="btn ghost" id="dsClose">إغلاق</button>
-  </div>
+  <div class="ds-note-lab"><i data-icon="note"></i><label for="dsNote">مفكرة اليوم</label></div>
+  <textarea class="note-area" id="dsNote" placeholder="اكتب ملاحظة لهذا اليوم… (تُحفظ تلقائيًا)" maxlength="2000"></textarea>
+  <div class="row" hidden><span class="k">اليوم</span><span class="v" id="dsWeekday">—</span></div>
+  <div class="row" hidden><span class="k">التاريخ الميلادي</span><span class="v" id="dsGregFull">—</span></div>
+  <div class="row ds-season"><span class="k">الموسم</span><span class="v" id="dsSeason">—</span></div>
+  <div class="sheet-actions" hidden><button class="btn ghost" id="dsClose">إغلاق</button></div>
 </div>
 
-<!-- Settings sheet -->
-<div class="sheet" id="convSheet">
+<!-- Converter sheet -->
+<div class="sheet" id="convSheet" role="dialog" aria-modal="true" aria-labelledby="convH">
   <div class="grab"></div>
-  <h3 style="margin-bottom:12px;">محوّل وحاسبة التواريخ</h3>
-  <div class="seg" id="convSeg" style="margin-bottom:4px;">
+  <div class="sheet-head"><div class="sh-txt"><h2 id="convH">محوّل وحاسبة التواريخ</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <div class="seg" id="convSeg" style="margin:4px 0;">
     <button data-c="conv" class="on">تحويل</button>
     <button data-c="diff">الفرق بين تاريخين</button>
   </div>
@@ -286,15 +318,15 @@
   <div class="conv-pane on" id="paneConv">
     <div class="conv-block">
       <div class="cb-h">من ميلادي ← هجري</div>
-      <div class="conv-row"><input type="date" class="conv-date" id="convG"></div>
+      <div class="conv-row"><input type="date" class="conv-date" id="convG" aria-label="التاريخ الميلادي"></div>
       <div class="conv-out empty" id="convGOut">اختر تاريخًا ميلاديًا</div>
     </div>
     <div class="conv-block">
       <div class="cb-h">من هجري ← ميلادي</div>
       <div class="conv-row">
-        <input type="number" class="conv-sel" id="convHD" min="1" max="30" placeholder="يوم" style="width:70px;">
-        <select class="conv-sel" id="convHM" style="flex:1;"></select>
-        <input type="number" class="conv-sel" id="convHY" min="1300" max="1600" placeholder="سنة" style="width:90px;">
+        <input type="number" class="conv-sel" id="convHD" min="1" max="30" placeholder="يوم" aria-label="اليوم الهجري" style="width:70px;">
+        <select class="conv-sel" id="convHM" aria-label="الشهر الهجري" style="flex:1;min-width:0;"></select>
+        <input type="number" class="conv-sel" id="convHY" min="1300" max="1600" placeholder="سنة" aria-label="السنة الهجرية" style="width:90px;">
       </div>
       <div class="conv-out empty" id="convHOut">أدخل تاريخًا هجريًا</div>
     </div>
@@ -303,76 +335,75 @@
   <div class="conv-pane" id="paneDiff">
     <div class="conv-block">
       <div class="cb-h">من تاريخ</div>
-      <div class="conv-row"><input type="date" class="conv-date" id="convD1"></div>
+      <div class="conv-row"><input type="date" class="conv-date" id="convD1" aria-label="من تاريخ"></div>
     </div>
     <div class="conv-block">
       <div class="cb-h">إلى تاريخ</div>
-      <div class="conv-row"><input type="date" class="conv-date" id="convD2"></div>
+      <div class="conv-row"><input type="date" class="conv-date" id="convD2" aria-label="إلى تاريخ"></div>
     </div>
     <div class="conv-out empty" id="convDOut">حدّد التاريخين</div>
   </div>
 
-  <div class="sheet-actions">
-    <button class="btn ghost" id="convClose" style="flex:1;">إغلاق</button>
-  </div>
+  <div class="sheet-actions" hidden><button class="btn ghost" id="convClose">إغلاق</button></div>
 </div>
 
 <!-- Date picker sheet -->
-<div class="sheet" id="pickSheet">
+<div class="sheet" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
   <div class="grab"></div>
-  <h3 id="pickTitle">انتقل إلى تاريخ</h3>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="pickTitle">انتقل إلى تاريخ</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
   <div class="pick-year">
-    <button class="icon-btn" id="pyMinus" aria-label="سنة أقل">−</button>
+    <button class="icon-btn" id="pyMinus" aria-label="سنة أقل"><i data-icon="minus"></i></button>
     <div class="py-box"><input id="pyInput" type="number" inputmode="numeric" aria-label="السنة"><span id="pyEra">هـ</span></div>
-    <button class="icon-btn" id="pyPlus" aria-label="سنة أكثر">+</button>
+    <button class="icon-btn" id="pyPlus" aria-label="سنة أكثر"><i data-icon="add"></i></button>
   </div>
   <div class="month-grid" id="pickMonths"></div>
 </div>
 
 <!-- My events sheet -->
-<div class="sheet" id="myEvSheet">
+<div class="sheet" id="myEvSheet" role="dialog" aria-modal="true" aria-labelledby="myEvH">
   <div class="grab"></div>
-  <h3>مناسباتي</h3>
-  <div id="myEvList" style="margin-top:8px;max-height:50vh;overflow:auto;"></div>
-  <div class="sheet-actions"><button class="btn ghost" id="myEvClose" style="flex:1;">إغلاق</button></div>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="myEvH">مناسباتي</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <div id="myEvList" class="list" style="max-height:60vh;overflow:auto;"></div>
+  <div class="sheet-actions" hidden><button class="btn ghost" id="myEvClose">إغلاق</button></div>
 </div>
 
 <!-- Search sheet -->
-<div class="sheet" id="searchSheet">
+<div class="sheet" id="searchSheet" role="dialog" aria-modal="true" aria-labelledby="searchH">
   <div class="grab"></div>
-  <h3>بحث عن مناسبة</h3>
-  <input class="search-input" id="searchInput" type="search" placeholder="اسم مناسبة: عيد، الوطني، رواتب…" />
-  <div id="searchResults" style="margin-top:10px;max-height:55vh;overflow:auto;"></div>
-  <div class="sheet-actions"><button class="btn ghost" id="searchClose" style="flex:1;">إغلاق</button></div>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="searchH">بحث عن مناسبة</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <input class="search-input" id="searchInput" type="search" placeholder="اسم مناسبة: عيد، الوطني، رواتب…" aria-label="ابحث عن مناسبة" />
+  <div id="searchResults" class="list" style="margin-top:12px;max-height:60vh;overflow:auto;"></div>
+  <div class="sheet-actions" hidden><button class="btn ghost" id="searchClose">إغلاق</button></div>
 </div>
 
 <!-- My leaves sheet -->
-<div class="sheet" id="myLeaveSheet">
+<div class="sheet" id="myLeaveSheet" role="dialog" aria-modal="true" aria-labelledby="myLeaveH">
   <div class="grab"></div>
-  <h3>إجازاتي</h3>
-  <div id="myLeaveList" style="margin-top:8px;max-height:46vh;overflow:auto;"></div>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="myLeaveH">إجازاتي</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <div id="myLeaveList" class="list" style="max-height:52vh;overflow:auto;"></div>
   <div class="sheet-actions">
-    <button class="btn primary" id="leaveAddBtn" style="flex:1;">＋ إضافة إجازة</button>
-    <button class="btn ghost" id="myLeaveClose" style="flex:1;">إغلاق</button>
+    <button class="btn primary" id="leaveAddBtn"><i data-icon="add"></i>إضافة إجازة</button>
+    <button class="btn ghost" id="myLeaveClose" hidden>إغلاق</button>
   </div>
 </div>
 
 <!-- Leave form sheet -->
-<div class="sheet" id="leaveFormSheet">
+<div class="sheet" id="leaveFormSheet" role="dialog" aria-modal="true" aria-labelledby="lfH">
   <div class="grab"></div>
-  <h3>إجازة جديدة</h3>
-  <input class="search-input" id="lfTitle" type="text" maxlength="40" placeholder="اسم الإجازة (مثل: إجازة سنوية)" style="margin-bottom:12px;" />
-  <div class="lf-row"><span class="lf-k">من</span><input id="lfStart" type="date" class="lf-date" /></div>
-  <div class="lf-row"><span class="lf-k">إلى</span><input id="lfEnd" type="date" class="lf-date" /></div>
-  <div class="lf-row"><span class="lf-k">اللون</span><div class="lf-colors" id="lfColors"></div></div>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="lfH">إجازة جديدة</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <input class="search-input" id="lfTitle" type="text" maxlength="40" placeholder="اسم الإجازة (مثل: إجازة سنوية)" aria-label="اسم الإجازة" style="margin-bottom:12px;" />
+  <div class="lf-row"><label class="lf-k" for="lfStart">من</label><input id="lfStart" type="date" class="lf-date" /></div>
+  <div class="lf-row"><label class="lf-k" for="lfEnd">إلى</label><input id="lfEnd" type="date" class="lf-date" /></div>
+  <div class="lf-row"><span class="lf-k">اللون</span><div class="lf-colors" id="lfColors" role="group" aria-label="لون الإجازة"></div></div>
   <div class="sheet-actions">
-    <button class="btn primary" id="lfSave" style="flex:1;">حفظ</button>
-    <button class="btn ghost" id="lfCancel" style="flex:1;">إلغاء</button>
+    <button class="btn primary" id="lfSave">حفظ</button>
+    <button class="btn ghost" id="lfCancel">إلغاء</button>
   </div>
 </div>
 
 <script src="js/core.js"></script>
 <script src="js/data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/app.js"></script>
 <script src="notify.js"></script>
 </body>
