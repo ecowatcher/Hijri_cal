@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 const { ROOT, read, load } = require('./helpers');
 
-const SCRIPTS = ['js/core.js', 'js/data.js', 'js/app.js', 'notify.js'];
+const SCRIPTS = ['js/core.js', 'js/data.js', 'js/icons.js', 'js/app.js', 'notify.js'];   // load order; missing files are skipped
 
 test('the scripts declare no global twice (a second const/let of a name is a SyntaxError that kills the later file)', () => {
   const all = SCRIPTS.filter((f) => fs.existsSync(path.join(ROOT, f))).map(read).join('\n;\n');
