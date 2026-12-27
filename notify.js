@@ -89,6 +89,9 @@
         if (!S.prOn) { await cancelAll(); st.note = 'prayer times off'; return; }   // turning prayers off really stops alerts
         if (!(await ensurePerm())) { await cancelAll(); st.note = 'no notification permission'; return; }
         await ensureChannels();
+        // the permission dialog can stay open for minutes: rebuild so no alarm is planned in the past or lost
+        // between the first build and the cancel below (keep the first plan if the rebuild fails)
+        try { var fresh = buildAdhanPlan(S, Date.now()); if (fresh && fresh.list) plan = fresh; } catch (e) {}
         var list = plan.list.map(toNative);
         // 2) replace: cancel everything pending, then schedule the new plan
         await cancelAll();
