@@ -610,16 +610,24 @@ on('dsEvSave','click',()=>{
   openDay(sheetDay.h,sheetDay.dt,eventsFor(sheetDay.h,sheetDay.dt));
   render();toast('أُضيفت المناسبة');
 });
-/* daily note auto-save (debounced) */
+/* daily note auto-save: debounced, kept per day (typing on another day never cancels a pending save), and
+   flushed when the sheet closes or the app goes to the background */
+const notePending=new Map();   // day key → latest text not saved yet
 let noteTimer=null;
+function flushNotes(){
+  clearTimeout(noteTimer);noteTimer=null;
+  if(!notePending.size)return;
+  notePending.forEach((v,k)=>{if(v.trim())dayNotes[k]=v;else delete dayNotes[k];});
+  notePending.clear();
+  saveDayNotes(dayNotes);render();
+}
 on('dsNote','input',()=>{
-  if(!sheetDay)return;const k=gkey(sheetDay.dt);const v=$('dsNote').value;
-  clearTimeout(noteTimer);
-  noteTimer=setTimeout(()=>{
-    if(v.trim()){dayNotes[k]=v;}else{delete dayNotes[k];}
-    saveDayNotes(dayNotes);render();
-  },450);
+  if(!sheetDay)return;
+  notePending.set(gkey(sheetDay.dt),$('dsNote').value);
+  clearTimeout(noteTimer);noteTimer=setTimeout(flushNotes,450);
 });
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNotes();});
+window.addEventListener('pagehide',flushNotes);
 
 /* my events management */
 function renderMyEvents(){
@@ -794,7 +802,7 @@ let curTab='today', tabPushed=false;
 function hideAllSheets(){$('scrim').classList.remove('on');SHEET_IDS.forEach(id=>$(id).classList.remove('on'));}
 function openSheet(id){$('scrim').classList.add('on');$(id).classList.add('on');
   if(!sheetPushed){sheetPushed=true;try{history.pushState({hcsheet:1},'');}catch(e){}}}
-function closeSheets(){if(typeof qbStop==="function"&&curTab!=='qibla')qbStop();hideAllSheets();
+function closeSheets(){flushNotes();if(typeof qbStop==="function"&&curTab!=='qibla')qbStop();hideAllSheets();
   if(sheetPushed){sheetPushed=false; if(history.state&&history.state.hcsheet){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}}
 window.addEventListener('popstate',function(){
   if(ignorePop){ignorePop=false;return;}
