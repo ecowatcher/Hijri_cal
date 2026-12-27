@@ -866,13 +866,66 @@ if(!IS_NATIVE && 'serviceWorker' in navigator && location.protocol.indexOf('http
 const SHEET_IDS=['daySheet','pickSheet','myEvSheet','searchSheet','myLeaveSheet','leaveFormSheet','convSheet'];
 let sheetPushed=false, ignorePop=false;
 let curTab='today', tabPushed=false;
-function hideAllSheets(){$('scrim').classList.remove('on');SHEET_IDS.forEach(id=>$(id).classList.remove('on'));}
-function openSheet(id){$('scrim').classList.add('on');$(id).classList.add('on');
+/* focus and the page behind a sheet: an opening sheet takes focus (its heading), everything behind it goes inert,
+   and closing hands focus back to whatever opened it (or to its successor, if a re-render replaced it).
+   notify.js's alarm sheet uses the same rules through window.TQLayer and sits above the app sheets. */
+const HAS_INERT='inert' in HTMLElement.prototype;
+let sheetOpener=null,layer=null,layerOpener=null,layerPushed=false;
+function setInert(el,on){if(!el)return;
+  if(on){el.setAttribute('inert','');if(!HAS_INERT)el.setAttribute('aria-hidden','true');}
+  else{el.removeAttribute('inert');if(!HAS_INERT)el.removeAttribute('aria-hidden');}}
+function syncInert(){
+  const sheetOn=$('scrim').classList.contains('on'),top=!!layer;
+  setInert(document.querySelector('.app'),sheetOn||top);setInert($('tabbar'),sheetOn||top);
+  SHEET_IDS.forEach(id=>{const s=$(id);if(s)setInert(s,top||!s.classList.contains('on'));});
+}
+function focusable(el){return !!(el&&el.isConnected&&el.getClientRects().length&&!el.closest('[inert]'));}
+function focusInto(box){if(!box)return;const t=box.querySelector('h2')||box;
+  if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');try{t.focus({preventScroll:true});}catch(e){}}
+function snapOpener(){const a=document.activeElement;
+  return (a&&a!==document.body&&!a.closest('.sheet,.as-card'))?{el:a,fk:(a.dataset&&a.dataset.fk)||''}:null;}
+function restoreFocus(o){
+  let t=o&&o.el;
+  if(!focusable(t)&&o&&o.fk)t=[...document.querySelectorAll('[data-fk="'+CSS.escape(o.fk)+'"]')].find(focusable);   // re-rendered
+  if(!focusable(t)){const sc=document.querySelector('.screen.on');t=sc&&(sc.querySelector('.cell.sel')||sc.querySelector('h1'));
+    if(t&&!t.matches('button,[tabindex]'))t.setAttribute('tabindex','-1');}
+  if(focusable(t))try{t.focus({preventScroll:true});}catch(e){}
+}
+function hideAllSheets(){const was=$('scrim').classList.contains('on');
+  $('scrim').classList.remove('on');SHEET_IDS.forEach(id=>$(id).classList.remove('on'));syncInert();
+  if(was&&!layer){const o=sheetOpener;sheetOpener=null;restoreFocus(o);}}
+function openSheet(id){if(!$('scrim').classList.contains('on'))sheetOpener=snapOpener();
+  $('scrim').classList.add('on');$(id).classList.add('on');syncInert();focusInto($(id));
   if(!sheetPushed){sheetPushed=true;try{history.pushState({hcsheet:1},'');}catch(e){}}}
+window.TQLayer={
+  open(box,dismiss){                       // again while open: swaps in the redrawn card, no second history entry
+    if(!layer){layerOpener=snapOpener();if(!layerPushed){layerPushed=true;try{history.pushState({hclayer:1},'');}catch(e){}}}
+    layer={box,dismiss};syncInert();focusInto(box);},
+  close(){if(!layer)return;layer=null;syncInert();
+    if(layerPushed){layerPushed=false;if(history.state&&history.state.hclayer){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}
+    const o=layerOpener;layerOpener=null;
+    if($('scrim').classList.contains('on'))focusInto(document.querySelector('.sheet.on'));else restoreFocus(o);}
+};
+/* Escape closes the top sheet; Tab stays inside it (the fallback where inert is unsupported, and tidy where it is) */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'||e.key==='Esc'){
+    if(layer){e.preventDefault();layer.dismiss();}
+    else if($('scrim').classList.contains('on')){e.preventDefault();closeSheets();}
+    return;
+  }
+  if(e.key!=='Tab')return;
+  const box=layer?layer.box:document.querySelector('.sheet.on');if(!box)return;
+  const f=[...box.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&focusable(x));
+  if(!f.length){e.preventDefault();return;}
+  const i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}
+  else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus();}
+});
 function closeSheets(){flushNotes();if(typeof qbStop==="function"&&curTab!=='qibla')qbStop();hideAllSheets();
   if(sheetPushed){sheetPushed=false; if(history.state&&history.state.hcsheet){ignorePop=true;try{history.back();}catch(e){ignorePop=false;}}}}
 window.addEventListener('popstate',function(){
   if(ignorePop){ignorePop=false;return;}
+  if(layer){layerPushed=false;layer.dismiss();return;}            // Android back closes the alarm sheet first
   if(sheetPushed||$('scrim').classList.contains('on')){sheetPushed=false;hideAllSheets();return;}
   if(curTab!=='today'){tabPushed=false;showTab('today',true);}   // Android back from a tab goes to «اليوم»
 });

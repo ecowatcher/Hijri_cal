@@ -623,3 +623,12 @@ button{color:inherit;}
 .as-tip-t{font-size:14.5px;line-height:1.6;}
 .as-tip-btn{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid var(--ctl-border);border-radius:var(--r-inner);background:var(--surface2);color:var(--accent-ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;}
 .as-later{width:100%;margin-top:8px;min-height:48px;border:0;background:none;color:var(--ink2);font:inherit;font-size:15px;font-weight:600;cursor:pointer;}
+
+/* ============================================================
+   Accessibility (behaviour, not looks): closed sheets leave the
+   tab order and the accessibility tree; focus rings stay ≥3:1
+   against what they sit on
+   ============================================================ */
+.sheet{visibility:hidden;transition:transform var(--dur-3) var(--ease),visibility 0s linear var(--dur-3);}
+.sheet.on{visibility:visible;transition:transform var(--dur-3) var(--ease),visibility 0s;}
+.sheet [tabindex="-1"]:focus-visible,.as-card [tabindex="-1"]:focus-visible,.screen h1[tabindex="-1"]:focus-visible{outline:none;}

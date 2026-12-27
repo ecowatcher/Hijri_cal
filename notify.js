@@ -132,7 +132,8 @@
     function elc(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
     function tqi(name) { try { return window.TQIcons ? window.TQIcons.svg(name, { size: 22 }) : ''; } catch (e) { return ''; } }
     var sheet = null;
-    function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
+    // window.TQLayer (app.js): focus in and back out, inert page behind, Escape and Android back act like «لاحقًا»
+    function closeSheet() { if (sheet) { sheet.remove(); sheet = null; if (window.TQLayer) window.TQLayer.close(); } }
     function row(title, desc, ok, label, act) {
       var r = elc('div', 'as-row');
       var t = elc('div', 'as-txt');
@@ -152,7 +153,7 @@
       var allOk = r.notif && r.exact && r.battery;
       if (allOk) { if (sheet) { closeSheet(); reschedule(); } return; }
       if (!force && !sheet && Date.now() < (Number(localStorage.getItem(SNOOZE_KEY)) || 0)) return;
-      closeSheet();
+      var old = sheet;                                   // a redraw (e.g. back from Android settings) replaces it in place
       sheet = elc('div', 'as-scrim');
       var card = elc('div', 'as-card');
       card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'asTitle');
@@ -182,7 +183,9 @@
       card.appendChild(later);
       sheet.appendChild(card);
       sheet.addEventListener('click', function (e) { if (e.target === sheet) later.click(); });
+      if (old) old.remove();
       document.body.appendChild(sheet);
+      if (window.TQLayer) window.TQLayer.open(card, function () { later.click(); });
     }
     window.__alarmSetup = function () { showSetup(true); };   // can be wired to a settings row
 
