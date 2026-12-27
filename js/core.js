@@ -52,6 +52,20 @@ const Pray=(function(){
     const o={fajr,sunrise,dhuhr,asr,maghrib,isha};for(const k in o)o[k]=adj(o[k]);
     if(isNaN(o.fajr))o.fajr=fixHour(o.sunrise-1.5);   // high-latitude guard (never triggers in KSA)
     if(isNaN(o.isha))o.isha=fixHour(o.maghrib+1.5);
+    /* Only where the lines above still fail (none of this can happen in Saudi Arabia; tests/snapshot.test.js proves
+       the preset cities are bit-identical): */
+    // polar day or night, no sunrise/sunset at all: borrow the missing times from the nearest latitude that has them (±65°)
+    if(Math.abs(lat)>65&&(isNaN(o.sunrise)||isNaN(o.maghrib))){
+      const n=times(y,m,d,lat>0?65:-65,lng,tz,methodKey,asrKey,isRamadan);
+      for(const k in o)if(isNaN(o[k]))o[k]=n[k];
+    }
+    // fixHour wraps times across midnight; keep each on its own prayer day (fajr may be <0 = the evening before,
+    // maghrib/isha may be ≥24 = after midnight) so alarms, the countdown and exports land on the right date
+    if(o.sunrise>o.dhuhr)o.sunrise-=24;
+    if(o.fajr>o.sunrise)o.fajr-=24;
+    if(o.asr<o.dhuhr)o.asr+=24;
+    if(o.maghrib<o.asr)o.maghrib+=24;
+    if(o.isha<o.maghrib)o.isha+=24;
     return o;
   }
   return {times,CITIES,CITY_ORDER,METHODS,METHOD_ORDER};
@@ -81,8 +95,13 @@ function buildMonth(hy,hm){
   const days=[];let dt=new Date(g1.getTime());
   for(let i=0;i<31;i++){const h=gregToHijri(dt);if(h.y!==hy||h.m!==hm)break;
     days.push({hd:h.d,greg:new Date(dt.getTime())});dt=new Date(dt.getTime()+86400000);}
+  if(!days.length)for(let i=0;i<29;i++)days.push({hd:i+1,greg:new Date(g1.getTime()+i*86400000)});   // no calendar data: approximate rather than crash
   return{lead:g1.getUTCDay(),days};
 }
+/* the Umm al-Qura calendar comes from the engine's Intl data; an engine without it silently falls back to the
+   Gregorian calendar, so check once against a known date (app.js warns the user when this is false) */
+const HIJRI_OK=(function(){try{if(fmtH.resolvedOptions().calendar!=='islamic-umalqura')return false;
+  const h=gregToHijri(dayUTC(2026,5,16));return h.y===1448&&h.m===1&&h.d===1;}catch(e){return false;}})();
 function buildGregMonth(gy,gm0){
   const first=dayUTC(gy,gm0,1);
   const days=[];let dt=new Date(first.getTime());
@@ -110,11 +129,141 @@ function kaabaDistanceKm(lat,lng){
 function specialDayNotice(h){
   const M=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
   if(h.m===9&&h.d===1)return{key:'ramadan',title:'🌙 رمضان غدًا',body:'غدًا أول أيام رمضان حسب تقويم أم القرى. تقبّل الله صيامك.'};
-  if(h.m===10&&h.d===1)return{key:'fitr',title:'🎉 عيد الفطر غدًا',body:'غدًا عيد الفطر حسب تقويم أم القرى. عساكم من عواده.'};
-  if(h.m===12&&h.d===9)return{key:'arafah',title:'🤲 يوم عرفة غدًا',body:'غدًا يوم عرفة، ويُستحب صيامه لغير الحاج.'};
-  if(h.m===12&&h.d===10)return{key:'adha',title:'🐑 عيد الأضحى غدًا',body:'غدًا عيد الأضحى حسب تقويم أم القرى. عساكم من عواده.'};
-  if(h.m===1&&h.d===9)return{key:'tasua',title:'📿 تاسوعاء غدًا',body:'غدًا تاسوعاء وبعده عاشوراء، ويُستحب صيامهما.'};
-  if(h.m===1&&h.d===10)return{key:'ashura',title:'📿 عاشوراء غدًا',body:'غدًا يوم عاشوراء، ويُستحب صيامه.'};
-  if(h.d===13&&h.m!==9&&h.m!==12)return{key:'white',title:'🌕 الأيام البيض تبدأ غدًا',body:'الأيام البيض: ١٣ و١٤ و١٥ '+M[h.m-1]+'.'};
+  if(h.m===10&&h.d===1)return{key:'fitr',title:'عيد الفطر غدًا',body:'غدًا عيد الفطر حسب تقويم أم القرى. عساكم من عواده.'};
+  if(h.m===12&&h.d===9)return{key:'arafah',title:'يوم عرفة غدًا',body:'غدًا يوم عرفة، ويُستحب صيامه لغير الحاج.'};
+  if(h.m===12&&h.d===10)return{key:'adha',title:'عيد الأضحى غدًا',body:'غدًا عيد الأضحى حسب تقويم أم القرى. عساكم من عواده.'};
+  if(h.m===1&&h.d===9)return{key:'tasua',title:'تاسوعاء غدًا',body:'غدًا تاسوعاء وبعده عاشوراء، ويُستحب صيامهما.'};
+  if(h.m===1&&h.d===10)return{key:'ashura',title:'عاشوراء غدًا',body:'غدًا يوم عاشوراء، ويُستحب صيامه.'};
+  if(h.d===13&&h.m!==9&&h.m!==12)return{key:'white',title:'الأيام البيض تبدأ غدًا',body:'الأيام البيض: ١٣ و١٤ و١٥ '+M[h.m-1]+'.'};
   return null;
+}
+
+/* ---------- prayer helpers with explicit settings (pure). data.js binds them to the live settings S under the
+   historic global names prayCoords / tzFor / cityNow / prayerTimesFor / nextPrayer, which app.js and notify.js call. ---------- */
+const PR_ROWS=[['الفجر','fajr'],['الشروق','sunrise'],['الظهر','dhuhr'],['العصر','asr'],['المغرب','maghrib'],['العشاء','isha']];
+function fmtPray(h){if(h==null||isNaN(h))return '—';h=((h%24)+24)%24;let mm=Math.round(h*60);let H=Math.floor(mm/60)%24;let M=mm%60;const am=H<12;let h12=H%12;if(h12===0)h12=12;return arNum(h12)+':'+arNum(String(M).padStart(2,'0'))+' '+(am?'ص':'م');}
+function prayCoordsOf(s){if(s.prCity==='gps')return{lat:s.prLat,lng:s.prLng,n:'موقعي'};if(s.prCity==='custom')return{lat:s.prLat,lng:s.prLng,n:'إحداثيات مخصّصة'};const c=Pray.CITIES[s.prCity]||Pray.CITIES.abha;return{lat:c.lat,lng:c.lng,n:c.n};}
+/* Saudi preset cities are always UTC+3 (no DST), even if the phone's time zone differs (e.g. while travelling).
+   GPS / custom coordinates follow the device time zone. */
+function tzOf(s,y,m,d){if(s.prCity!=='gps'&&s.prCity!=='custom')return 3;return -(new Date(y,m,d,12,0,0)).getTimezoneOffset()/60;}
+function cityNowOf(s,nowMs){const n=new Date(nowMs);return new Date(nowMs+tzOf(s,n.getFullYear(),n.getMonth(),n.getDate())*3600000);} // read with getUTC*
+function prayerTimesOf(s,h,dt){const y=dt.getUTCFullYear(),m=dt.getUTCMonth(),d=dt.getUTCDate();const c=prayCoordsOf(s);return Pray.times(y,m+1,d,c.lat,c.lng,tzOf(s,y,m,d),s.prMethod,s.prAsr,h.m===9);}
+function nextPrayerOf(s,nowMs){const cn=cityNowOf(s,nowMs);const y=cn.getUTCFullYear(),m=cn.getUTCMonth(),d=cn.getUTCDate();
+  const dt0=dayUTC(y,m,d);const t=prayerTimesOf(s,gregToHijri(dt0),dt0);
+  const nowH=cn.getUTCHours()+cn.getUTCMinutes()/60+cn.getUTCSeconds()/3600;
+  for(const [nm,k] of PR_ROWS){if(t[k]>nowH)return{key:k,name:nm,mins:Math.round((t[k]-nowH)*60)};}
+  const dt2=new Date(dt0.getTime()+86400000);const t2=prayerTimesOf(s,gregToHijri(dt2),dt2);
+  return{key:'fajr',name:'الفجر',mins:Math.round((24-nowH+t2.fajr)*60),tomorrow:true};
+}
+
+/* ---------- adhan plan: every notification the app schedules, as plain data (pure; notify.js hands it to the
+   native plugin). The whole plan is built and checked before anything already scheduled is touched.
+   Stable ids: a prayer keeps its id across reschedules, so an id never means a different prayer.
+   Ranges: adhan 1000–1399 · pre-adhan 2000–2399 · special days 3000–3199 · renewal 3900
+   (versions up to 4.x used 1–260; notify.js cancels every pending id before scheduling, whatever its range). ---------- */
+const PLAN_DAYS=30, PLAN_CAP=400, PLAN_LEAD_MS=2000;   // Android refuses more than 500 alarms per app; stay well under
+function adhanInstant(dtU,hoursDec,tz){return new Date(dtU.getTime()+Math.round((hoursDec-tz)*60)*60000);} // city day (UTC midnight) + city hours → instant
+function buildAdhanPlan(s,nowMs,opts){
+  opts=opts||{};
+  const DAYS=opts.days||PLAN_DAYS,CAP=opts.cap||PLAN_CAP,soon=nowMs+PLAN_LEAD_MS;
+  const plan={events:[],adhan:[],pre:[],days:[],renew:null,list:[]};
+  if(!s||!s.prOn)return plan;
+  const c=prayCoordsOf(s),cn=cityNowOf(s,nowMs);
+  const day0=dayUTC(cn.getUTCFullYear(),cn.getUTCMonth(),cn.getUTCDate());
+  const tzAt=dt=>tzOf(s,dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate());
+  const eday=dt=>Math.round(dt.getTime()/86400000);
+  const off=(s.firstAdhanMin||30)/60;
+  for(let i=0;i<DAYS;i++){
+    const dtU=new Date(day0.getTime()+i*86400000),tz=tzAt(dtU);
+    const h=gregToHijri(dtU),t=prayerTimesOf(s,h,dtU),fri=dtU.getUTCDay()===5;
+    const rows=[[t.fajr,'الفجر','fajr',0]];
+    if(fri)rows.push([t.dhuhr-off,'الأذان الأول · الجمعة','first',1],[t.dhuhr,'الجمعة · الخطبة','dhuhr',2]);
+    else rows.push([t.dhuhr,'الظهر','dhuhr',2]);
+    rows.push([t.asr,'العصر','asr',3],[t.maghrib,'المغرب','maghrib',4],[t.isha,'العشاء','isha',5]);
+    for(const r of rows){const at=adhanInstant(dtU,r[0],tz);
+      if(!isFinite(at.getTime()))continue;     // a time that can't be computed (polar day/night) gets no alarm, never a bogus one
+      plan.events.push({at,name:r[1],key:r[2],slot:r[3],eday:eday(dtU),city:c.n,h,dtU,tz});}
+  }
+  plan.events.sort((a,b)=>a.at-b.at);
+  // anything due after the next 2 s is (re)scheduled, so opening the app just before an adhan never drops it
+  for(const x of plan.events){if(x.at.getTime()<=soon)continue;
+    plan.adhan.push({id:1000+(x.eday%40)*10+x.slot,at:x.at,kind:'adhan',key:x.key,title:x.name,body:'حان الآن وقت '+x.name+' — '+x.city});}
+  const pre=Number(s.preAdhanMin)||0;
+  if(pre>0)for(const x of plan.events){if(x.key==='first')continue;
+    const at=new Date(x.at.getTime()-pre*60000);if(at.getTime()<=soon)continue;
+    plan.pre.push({id:2000+(x.eday%40)*10+x.slot,at,kind:'pre',key:x.key,title:x.name+' بعد '+arNum(pre)+(pre<=10?' دقائق':' دقيقة'),body:'استعد للصلاة — '+x.city});}
+  if(s.prDays)for(let i=1,k=0;i<=120&&k<20;i++){           // special days: 8 PM city time the evening before
+    const dtU=new Date(day0.getTime()+i*86400000),sd=specialDayNotice(gregToHijri(dtU));if(!sd)continue;
+    const prev=new Date(dtU.getTime()-86400000),at=adhanInstant(prev,20,tzAt(prev));
+    if(at.getTime()<=soon)continue;
+    plan.days.push({id:3000+eday(dtU)%200,at,kind:'days',key:sd.key,title:sd.title,body:sd.body});k++;}
+  if(plan.adhan.length){                                      // last day of the window, 9 AM: ask the user to open the app
+    const last=new Date(day0.getTime()+(DAYS-1)*86400000),at=adhanInstant(last,9,tzAt(last));
+    if(at.getTime()>soon)plan.renew={id:3900,at,kind:'renew',key:'renew',title:'جدّد مواعيد الأذان',body:'مواعيد الأذان المجدولة تنتهي بعد اليوم. افتح تقويمي لتجديدها.'};}
+  // cap: the adhan comes first, then the renewal notice, special days, and pre-adhan reminders last
+  if(plan.adhan.length>CAP-1)plan.adhan.length=Math.max(0,CAP-1);
+  let room=CAP-plan.adhan.length-(plan.renew?1:0);
+  plan.days=plan.days.slice(0,Math.max(0,room));room-=plan.days.length;
+  plan.pre=plan.pre.slice(0,Math.max(0,room));
+  plan.list=plan.adhan.concat(plan.pre,plan.days,plan.renew?[plan.renew]:[]);
+  const seen=new Set();
+  for(const n of plan.list){
+    if(seen.has(n.id))throw new Error('duplicate notification id '+n.id);
+    if(!(n.at instanceof Date)||!isFinite(n.at.getTime())||n.at.getTime()<=soon)throw new Error('bad time for id '+n.id);
+    seen.add(n.id);}
+  return plan;
+}
+
+/* ---------- iCalendar export (RFC 5545): CRLF, DTSTAMP, lines folded at 75 octets, stable UIDs ---------- */
+function icsPad(n){return String(n).padStart(2,'0');}
+function icsDate(dt){return dt.getUTCFullYear()+icsPad(dt.getUTCMonth()+1)+icsPad(dt.getUTCDate());}
+function icsUTC(ms){const d=new Date(ms);return icsDate(d)+'T'+icsPad(d.getUTCHours())+icsPad(d.getUTCMinutes())+icsPad(d.getUTCSeconds())+'Z';}
+function icsEsc(t){return String(t).replace(/[\\;,]/g,m=>'\\'+m).replace(/\r\n|\r|\n/g,'\\n');}
+function icsHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36);}
+function icsFold(line){                        // ≤75 octets per line; never splits a UTF-8 character
+  let out='',len=0;
+  for(const ch of line){const cp=ch.codePointAt(0),b=cp<0x80?1:cp<0x800?2:cp<0x10000?3:4;
+    if(len+b>75){out+='\r\n ';len=1;}
+    out+=ch;len+=b;}
+  return out;
+}
+function icsJoin(lines){return lines.map(icsFold).join('\r\n')+'\r\n';}
+/* all-day events: [{greg:Date(UTC day), end?:Date(UTC day, inclusive), summary, desc?}]; opts {trigger, nowMs} */
+function icsCalendar(events,opts){
+  opts=opts||{};const stamp=icsUTC(opts.nowMs||Date.now()),trig=opts.trigger||null,used={};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Taqweemi//AR//','CALSCALE:GREGORIAN'];
+  events.forEach(e=>{const d=icsDate(e.greg),nx=new Date((e.end||e.greg).getTime()+86400000);
+    let uid=d+'-'+icsHash(String(e.summary)+'|'+(e.end?icsDate(e.end):''));     // same event → same UID on every export
+    used[uid]=(used[uid]||0)+1;if(used[uid]>1)uid+='-'+used[uid];
+    L.push('BEGIN:VEVENT','UID:'+uid+'@hijrical','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+icsDate(nx),'SUMMARY:'+icsEsc(e.summary));
+    if(e.desc)L.push('DESCRIPTION:'+icsEsc(e.desc));
+    if(trig)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.summary),'TRIGGER:'+trig,'END:VALARM');
+    L.push('TRANSP:TRANSPARENT','END:VEVENT');});
+  L.push('END:VCALENDAR');
+  return icsJoin(L);
+}
+/* prayer times as timed events in UTC (…Z), the same instants the adhan alarms use, so they are right in any phone time zone */
+function icsPrayerCalendar(s,startDt,days,nowMs){
+  const stamp=icsUTC(nowMs||Date.now()),off=(s.firstAdhanMin||30)/60;
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Taqweemi//Prayer//AR//','CALSCALE:GREGORIAN','X-WR-CALNAME:'+icsEsc('أوقات الصلاة')];
+  for(let i=0;i<days;i++){
+    const dt=new Date(startDt.getTime()+i*86400000),tz=tzOf(s,dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate());
+    const t=prayerTimesOf(s,gregToHijri(dt),dt),rows=[[t.fajr,'الفجر']];
+    if(dt.getUTCDay()===5)rows.push([t.dhuhr-off,'الأذان الأول · الجمعة'],[t.dhuhr,'الجمعة · الخطبة']);   // Friday: first adhan + khutbah
+    else rows.push([t.dhuhr,'الظهر']);
+    rows.push([t.asr,'العصر'],[t.maghrib,'المغرب'],[t.isha,'العشاء']);
+    rows.forEach((r,idx)=>{const at=adhanInstant(dt,r[0],tz).getTime();if(!isFinite(at))return;
+      L.push('BEGIN:VEVENT','UID:'+icsDate(dt)+'-'+idx+'-pr@hijrical','DTSTAMP:'+stamp,'DTSTART:'+icsUTC(at),'DTEND:'+icsUTC(at+5*60000),
+        'SUMMARY:'+icsEsc(r[1]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(r[1]),'TRIGGER:PT0S','END:VALARM','TRANSP:TRANSPARENT','END:VEVENT');});
+  }
+  L.push('END:VCALENDAR');
+  return icsJoin(L);
+}
+
+/* ---------- APK update check (pure helpers for notify.js) ---------- */
+const APK_URL_OK=/^https:\/\/github\.com\/ecowatcher\/Taqweemi\/releases\/download\/[^/]+\/[^/]+\.apk$/;   // the only place an update may come from
+function parseReleaseBuild(tag){const m=/^v[\d.]*?\.(\d+)$/.exec(String(tag||''));return m?parseInt(m[1],10):null;}   // 'v5.0.123' → 123
+function pickApkAsset(assets){
+  const a=(Array.isArray(assets)?assets:[]).filter(x=>x&&/\.apk$/i.test(String(x.name||''))&&APK_URL_OK.test(String(x.browser_download_url||'')))[0];
+  return a?a.browser_download_url:null;
 }

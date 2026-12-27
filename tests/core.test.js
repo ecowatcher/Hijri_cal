@@ -96,3 +96,39 @@ test('special days get a reminder text, ordinary days do not', () => {
   assert.equal(specialDayNotice({ d: 13, m: 12, y: 1448 }), null);          // 13 Dhul-Hijjah is a day of Tashreeq
   assert.equal(specialDayNotice({ d: 5, m: 3, y: 1448 }), null);
 });
+
+const { load } = require('./helpers');
+
+test('Hijri engine self-check passes here, and Umm al-Qura holds over 1300–1600 AH', () => {
+  const { get } = load({ coreOnly: true });
+  assert.equal(get('HIJRI_OK'), true);
+  const firstGregOfHijri = get('firstGregOfHijri'), buildMonth = get('buildMonth'), gregToHijri = get('gregToHijri');
+  for (let y = 1300; y <= 1600; y += 1) for (let m = 1; m <= 12; m++) {
+    const g = firstGregOfHijri(y, m), h = gregToHijri(g);
+    assert.ok(h.y === y && h.m === m && h.d === 1, `${y}/${m}`);
+    const n = buildMonth(y, m).days.length;
+    assert.ok(n === 29 || n === 30, `${y}/${m} has ${n} days`);
+  }
+});
+
+test('day-by-day Gregorian → Hijri has no gaps or repeats (1937–2077)', () => {
+  const { get } = load({ coreOnly: true });
+  const gregToHijri = get('gregToHijri'), hijriToGreg = (y, m, d) => new Date(get('firstGregOfHijri')(y, m).getTime() + (d - 1) * 86400000);
+  let prev = gregToHijri(new Date(Date.UTC(1937, 2, 14)));
+  for (let t = Date.UTC(1937, 2, 15); t < Date.UTC(2077, 10, 17); t += 86400000) {
+    const h = gregToHijri(new Date(t));
+    const next = h.y === prev.y && h.m === prev.m && h.d === prev.d + 1;
+    const roll = h.d === 1 && (prev.d === 29 || prev.d === 30) && ((h.y === prev.y && h.m === prev.m + 1) || (h.y === prev.y + 1 && h.m === 1 && prev.m === 12));
+    assert.ok(next || roll, `${new Date(t).toISOString().slice(0, 10)}: ${JSON.stringify(prev)} → ${JSON.stringify(h)}`);
+    if (h.d === 15) assert.equal(hijriToGreg(h.y, h.m, h.d).getTime(), t);          // round trip, sampled
+    prev = h;
+  }
+});
+
+test('an engine without the Umm al-Qura calendar is detected and months never come back empty', () => {
+  const fakeIntl = { DateTimeFormat: function (loc, o) { return new Intl.DateTimeFormat('en-US', o); } };   // ignores -u-ca-
+  const ctx = vm.createContext({ Intl: fakeIntl, Date, Math, Object, String, Number, isNaN, isFinite, Error, Set, Array });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'core.js'), 'utf8') + ';this.api={HIJRI_OK,buildMonth};', ctx);
+  assert.equal(ctx.api.HIJRI_OK, false);
+  assert.ok(ctx.api.buildMonth(1448, 1).days.length >= 29);
+});
