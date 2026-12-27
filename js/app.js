@@ -492,16 +492,16 @@ function buildPrayerICS(startDt,days){
   for(let i=0;i<days;i++){
     const dt=new Date(startDt.getTime()+i*86400000);
     const h=gregToHijri(dt);const t=prayerTimesFor(h,dt);let idx=0;
-    s+=prayerVEVENT(dt,t.fajr,'🕌 الفجر',idx++);
+    s+=prayerVEVENT(dt,t.fajr,'الفجر',idx++);
     if(dt.getUTCDay()===5){ // Friday: first adhan + khutbah (instead of Dhuhr)
-      s+=prayerVEVENT(dt,t.dhuhr-off,'🕌 الأذان الأول · الجمعة',idx++);
-      s+=prayerVEVENT(dt,t.dhuhr,'🕌 الجمعة · الخطبة',idx++);
+      s+=prayerVEVENT(dt,t.dhuhr-off,'الأذان الأول · الجمعة',idx++);
+      s+=prayerVEVENT(dt,t.dhuhr,'الجمعة · الخطبة',idx++);
     } else {
-      s+=prayerVEVENT(dt,t.dhuhr,'🕌 الظهر',idx++);
+      s+=prayerVEVENT(dt,t.dhuhr,'الظهر',idx++);
     }
-    s+=prayerVEVENT(dt,t.asr,'🕌 العصر',idx++);
-    s+=prayerVEVENT(dt,t.maghrib,'🕌 المغرب',idx++);
-    s+=prayerVEVENT(dt,t.isha,'🕌 العشاء',idx++);
+    s+=prayerVEVENT(dt,t.asr,'العصر',idx++);
+    s+=prayerVEVENT(dt,t.maghrib,'المغرب',idx++);
+    s+=prayerVEVENT(dt,t.isha,'العشاء',idx++);
   }
   return s+'END:VCALENDAR\r\n';
 }
@@ -695,7 +695,7 @@ function exportYearICS(){
   else{const gy=focal.getUTCFullYear();spanS=gy+'-01-01';spanE=gy+'-12-31';}
   userLeaves.forEach(L=>{if(L.e>=spanS&&L.s<=spanE){
     const sp=L.s.split('-').map(Number),ep=L.e.split('-').map(Number);
-    evlist.push({greg:dayUTC(sp[0],sp[1]-1,sp[2]),end:dayUTC(ep[0],ep[1]-1,ep[2]),summary:'🏖 '+L.t,desc:'إجازة'});}});
+    evlist.push({greg:dayUTC(sp[0],sp[1]-1,sp[2]),end:dayUTC(ep[0],ep[1]-1,ep[2]),summary:L.t,desc:'إجازة'});}});
   if(!evlist.length){toast('لا مناسبات للتصدير');return;}
   shareOrDownloadICS('hijri-'+label+'.ics',buildICS(evlist))
     .then(ok=>{if(ok)toast('تم تجهيز '+evlist.length+' مناسبة');});
@@ -754,7 +754,7 @@ function buildSearchIndex(){
   userEvents.forEach(u=>{const p=u.d.split('-').map(Number);const dt=dayUTC(p[0],p[1]-1,p[2]);const key=gkey(dt)+'|'+u.t;
     if(!seen.has(key)){seen.add(key);idx.push({greg:dt,h:gregToHijri(dt),label:u.t,type:'u'});}});
   userLeaves.forEach(L=>{const p=L.s.split('-').map(Number);const dt=dayUTC(p[0],p[1]-1,p[2]);
-    idx.push({greg:dt,h:gregToHijri(dt),label:'🏖 '+L.t,type:'u'});});
+    idx.push({greg:dt,h:gregToHijri(dt),label:L.t,type:'leave'});});
   searchIndex=idx;
 }
 function renderSearch(q){
