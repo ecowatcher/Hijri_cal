@@ -78,6 +78,8 @@ function dayLabel(h,dt,evs){const L=leaveAt(dt);
     (evs.length?'، '+evs.map(e=>e.label).join('، '):'')+(L?'، إجازة: '+L.t:'')+(dayNotes[gkey(dt)]?'، فيه ملاحظة':'');}
 function rowButton(row,fk,label,h,dt,dc){row.setAttribute('role','button');row.tabIndex=0;row.dataset.fk=fk;
   row.setAttribute('aria-label',label+'، '+arNum(h.d)+' '+HMONTHS[h.m-1]+'، '+WDAYS[dt.getUTCDay()]+' '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'، '+dc.t);}
+/* segmented controls: the selected button is .on visually and aria-pressed for screen readers */
+function pressSeg(box){if(box)box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')?'true':'false'));}
 /* one Enter/Space handler for every role=button that is not a real <button> (rows, year cards, SVG wheel segments) */
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.repeat||(e.key!=='Enter'&&e.key!==' '))return;
@@ -226,12 +228,14 @@ function renderYear(){
     $('mlText').textContent=gy+' م';
   }
   const yg=$('yearGrid');yg.innerHTML='';
-  const seg=document.createElement('div');seg.className='ov-seg';
+  const seg=document.createElement('div');seg.className='ov-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','شكل عرض السنة');
   seg.innerHTML='<button data-ym="matrix"'+(yearMode==='matrix'?' class="on"':'')+'>شامل</button>'+
                 '<button data-ym="grid"'+(yearMode==='grid'?' class="on"':'')+'>شبكة</button>'+
                 '<button data-ym="wheel"'+(yearMode==='wheel'?' class="on"':'')+'>دائري</button>'+
                 '<button data-ym="stats"'+(yearMode==='stats'?' class="on"':'')+'>إحصائيات</button>';
-  seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{yearMode=b.dataset.ym;store.set('yearMode',yearMode);renderYear();}));
+  pressSeg(seg);
+  seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{yearMode=b.dataset.ym;store.set('yearMode',yearMode);renderYear();
+    const nb=document.querySelector('.ov-seg [data-ym="'+yearMode+'"]');if(nb)nb.focus();}));   // the redraw replaced the button
   yg.appendChild(seg);
   if(yearMode==='grid')renderYearGrid(yg);
   else if(yearMode==='wheel')renderWheel(yg);
@@ -562,7 +566,7 @@ function openDay(h,dt,evs){
       PR_ROWS.map(r=>'<div class="dp-cell"><span class="dp-n">'+r[0]+'</span><span class="dp-t">'+fmtPray(t[r[1]])+'</span></div>').join('')+'</div>';
     pe.hidden=false;}
   else pe.hidden=true;
-  $('dsAddRow').style.display='none';$('dsMarkColors').style.display='none';$('dsEvTitle').value='';$('dsAddEvBtn').classList.remove('on');
+  $('dsAddRow').style.display='none';$('dsMarkColors').style.display='none';$('dsEvTitle').value='';$('dsAddEvBtn').classList.remove('on');$('dsAddEvBtn').setAttribute('aria-expanded','false');
   $('dsNote').value=dayNotes[gkey(dt)]||'';
   openSheet('daySheet');
 }
@@ -704,8 +708,9 @@ let markColorSel='v';
 function renderMarkColors(){const c=$('dsMarkColors');c.innerHTML='';
   Object.keys(MARK_COLORS).forEach(k=>{const b=document.createElement('button');
     b.style.background=MARK_COLORS[k];b.type='button';b.setAttribute('aria-label','لون '+(SWATCH_NAMES[k]||k));b.setAttribute('aria-pressed',k===markColorSel?'true':'false');if(k===markColorSel)b.className='on';
-    b.addEventListener('click',()=>{markColorSel=k;renderMarkColors();});c.appendChild(b);});}
-$('dsAddEvBtn').addEventListener('click',()=>{const r=$('dsAddRow');const show=r.style.display!=='flex';$('dsAddEvBtn').classList.toggle('on',show);
+    b.addEventListener('click',()=>{markColorSel=k;swatchPick(c,b);});c.appendChild(b);});}
+function swatchPick(box,b){box.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');});}   // in place: focus stays put
+$('dsAddEvBtn').addEventListener('click',()=>{const r=$('dsAddRow');const show=r.style.display!=='flex';$('dsAddEvBtn').classList.toggle('on',show);$('dsAddEvBtn').setAttribute('aria-expanded',show?'true':'false');
   r.style.display=show?'flex':'none';
   $('dsMarkColors').style.display=show?'flex':'none';
   if(show){markColorSel='v';renderMarkColors();$('dsEvTitle').focus();}});
@@ -745,13 +750,17 @@ function renderMyEvents(){
     row.innerHTML='<div class="badge u"><div class="d">'+dt.getUTCDate()+'</div><div class="mo">'+GMONTHS[dt.getUTCMonth()].slice(0,3)+'</div></div>'+
       '<div class="meta" style="flex:1"><div class="t">'+esc(u.t)+'</div><div class="s">'+arNum(h.d)+' '+HMONTHS[h.m-1]+' '+arNum(h.y)+' هـ · '+WDAYS[dt.getUTCDay()]+'</div></div>'+
       '<button class="del" aria-label="حذف">'+ic('trash',{size:20})+'</button>';
+    row.querySelector('.del').setAttribute('aria-label','حذف «'+u.t+'»');
     row.querySelector('.del').addEventListener('click',()=>{
       const before=userEvents;userEvents=userEvents.filter(x=>x!==u);   // this entry only, not every same-day duplicate
       if(!saveUserList('userEvents',userEvents)){userEvents=before;return;}
-      renderMyEvents();render();});
+      const at=[...$('myEvList').querySelectorAll('.del')].indexOf(row.querySelector('.del'));
+      renderMyEvents();render();focusAfterDelete('myEvList','myEvH',at);});
     el.appendChild(row);
   });
 }
+function focusAfterDelete(listId,headId,at){const d=[...$(listId).querySelectorAll('.del')];const t=d[Math.min(at,d.length-1)]||$(headId);
+  if(t){if(!t.matches('button'))t.setAttribute('tabindex','-1');t.focus();}}
 on('rowMyEv','click',()=>{closeSheets();renderMyEvents();openSheet('myEvSheet');});
 on('myEvClose','click',closeSheets);
 
@@ -760,7 +769,7 @@ let lfColor='g';
 function renderLfColors(){const c=$('lfColors');c.innerHTML='';
   Object.keys(LEAVE_COLORS).forEach(k=>{const b=document.createElement('button');
     b.style.background=LEAVE_COLORS[k].dot;b.type='button';b.setAttribute('aria-label','لون '+(SWATCH_NAMES[k]||k));b.setAttribute('aria-pressed',k===lfColor?'true':'false');if(k===lfColor)b.className='on';
-    b.addEventListener('click',()=>{lfColor=k;renderLfColors();});c.appendChild(b);});}
+    b.addEventListener('click',()=>{lfColor=k;swatchPick(c,b);});c.appendChild(b);});}
 function openLeaveForm(startIso){
   const todayIso=isoKey(dayUTC(today.getFullYear(),today.getMonth(),today.getDate()));
   const s=startIso||todayIso;
@@ -788,10 +797,12 @@ function renderMyLeaves(){
     row.innerHTML='<div class="badge" style="background:'+lcol(L.c).soft+';color:'+lcol(L.c).ink+'"><div class="d">'+days+'</div><div class="mo">يوم</div></div>'+
       '<div class="meta" style="flex:1"><div class="t">'+esc(L.t)+'</div><div class="s">'+sdt.getUTCDate()+' '+GMONTHS[sdt.getUTCMonth()].slice(0,3)+' – '+edt.getUTCDate()+' '+GMONTHS[edt.getUTCMonth()].slice(0,3)+' '+edt.getUTCFullYear()+' · '+arNum(sh.d)+' '+HMONTHS[sh.m-1].split(' ')[0]+' – '+arNum(eh.d)+' '+HMONTHS[eh.m-1].split(' ')[0]+' هـ</div></div>'+
       '<button class="del" aria-label="حذف">'+ic('trash',{size:20})+'</button>';
+    row.querySelector('.del').setAttribute('aria-label','حذف «'+L.t+'»');
     row.querySelector('.del').addEventListener('click',()=>{
       const before=userLeaves;userLeaves=userLeaves.filter(x=>x!==L);
       if(!saveUserList('userLeaves',userLeaves)){userLeaves=before;return;}
-      renderMyLeaves();render();});
+      const at=[...$('myLeaveList').querySelectorAll('.del')].indexOf(row.querySelector('.del'));
+      renderMyLeaves();render();focusAfterDelete('myLeaveList','myLeaveH',at);});
     el.appendChild(row);
   });
 }
@@ -862,7 +873,8 @@ on('convG','change',convFromGreg);
 ['convD1','convD2'].forEach(id=>on(id,'change',convDiff));
 $('convSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
   $('convSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  const c=b.dataset.c;$('paneConv').classList.toggle('on',c==='conv');$('paneDiff').classList.toggle('on',c==='diff');}));
+  const c=b.dataset.c;$('paneConv').classList.toggle('on',c==='conv');$('paneDiff').classList.toggle('on',c==='diff');pressSeg($('convSeg'));}));
+pressSeg($('convSeg'));
 function norm(s){return String(s).toLowerCase()
   .replace(/[\u064B-\u0652\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
   .replace(/\s+/g,' ').trim();}
@@ -1083,13 +1095,14 @@ function shift(d){
 }
 function setRef(r){
   if(r===ref)return; ref=r;store.set('ref',r);
-  document.querySelectorAll('#refSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
+  document.querySelectorAll('#refSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));pressSeg($('refSeg'));
   render();
 }
 document.querySelectorAll('#refSeg button').forEach(b=>{
   b.classList.toggle('on',b.dataset.r===ref);
   b.addEventListener('click',()=>setRef(b.dataset.r));
 });
+pressSeg($('refSeg'));
 $('viewToggle').addEventListener('click',()=>{mode=(mode==='month'?'year':'month');render();});
 $('prevBtn').addEventListener('click',()=>shift(-1));
 $('nextBtn').addEventListener('click',()=>shift(1));
@@ -1113,7 +1126,7 @@ function renderPicker(){
   names.forEach((nm,i)=>{
     const b=document.createElement('button');
     b.textContent=nm;
-    if(i===curM && +pickYear===curY)b.classList.add('cur');
+    if(i===curM && +pickYear===curY){b.classList.add('cur');b.setAttribute('aria-current','true');}
     b.addEventListener('click',()=>{
       const y=parseInt($('pyInput').value,10)||pickYear;
       focal = hijri ? firstGregOfHijri(y,i+1) : dayUTC(y,i,1);
@@ -1171,9 +1184,9 @@ SHEET_IDS.forEach(id=>{const el=$(id);if(el)attachSheetDrag(el);});
 /* settings handlers */
 document.querySelectorAll('#themeSeg button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('#themeSeg button').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');S.theme=b.dataset.t;store.set('theme',S.theme);applyTheme();
+  b.classList.add('on');pressSeg($('themeSeg'));S.theme=b.dataset.t;store.set('theme',S.theme);applyTheme();
 }));
-document.querySelectorAll('#themeSeg button').forEach(b=>{if(b.dataset.t===S.theme)b.classList.add('on');else b.classList.remove('on');});
+document.querySelectorAll('#themeSeg button').forEach(b=>{if(b.dataset.t===S.theme)b.classList.add('on');else b.classList.remove('on');});pressSeg($('themeSeg'));
 function bind(id,key){const el=$(id);el.checked=S[key];el.addEventListener('change',()=>{S[key]=el.checked;store.set(key,S[key]);render();});}
 bind('optFest','fest');bind('optPay','pay');bind('optNat','nat');bind('optGreg','greg');bind('optSchool','school');bind('optSalaryShift','salaryShift');
 (function(){var sd=$('optSalaryDay');if(sd){sd.value=S.salaryDay;sd.addEventListener('change',function(){var v=parseInt(sd.value,10);if(isNaN(v))v=25;v=Math.min(28,Math.max(1,v));sd.value=v;S.salaryDay=v;store.set('salaryDay',v);render();});}})();

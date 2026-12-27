@@ -117,7 +117,7 @@
   <div class="set-row">
     <span class="lead" aria-hidden="true"><i data-icon="city"></i></span>
     <div class="txt"><div class="lab">المدينة</div></div>
-    <select id="prCity" class="sel-input"></select>
+    <select id="prCity" class="sel-input" aria-label="المدينة"></select>
   </div>
   <div class="set-row" id="prGpsRow" style="display:none;">
     <span class="lead" aria-hidden="true"><i data-icon="gps"></i></span>
@@ -127,17 +127,17 @@
   <div class="set-row" id="prCustomRow" style="display:none;">
     <span class="lead" aria-hidden="true"><i data-icon="globe"></i></span>
     <div class="txt"><div class="lab">إحداثيات يدوية</div><div class="sub">العرض · الطول</div></div>
-    <div style="display:flex;gap:6px;"><input id="prLat" class="num-input" type="number" step="0.0001"><input id="prLng" class="num-input" type="number" step="0.0001"></div>
+    <div style="display:flex;gap:6px;"><input id="prLat" class="num-input" type="number" step="0.0001" aria-label="خط العرض"><input id="prLng" class="num-input" type="number" step="0.0001" aria-label="خط الطول"></div>
   </div>
   <div class="set-row">
     <span class="lead" aria-hidden="true"><i data-icon="method"></i></span>
     <div class="txt"><div class="lab">طريقة الحساب</div></div>
-    <select id="prMethod" class="sel-input"></select>
+    <select id="prMethod" class="sel-input" aria-label="طريقة الحساب"></select>
   </div>
   <div class="set-row">
     <span class="lead" aria-hidden="true"><i data-icon="asr"></i></span>
     <div class="txt"><div class="lab">مذهب العصر</div><div class="sub">العصر عند الجمهور أبكر من الحنفي</div></div>
-    <select id="prAsr" class="sel-input"><option value="standard">الجمهور/الشافعي</option><option value="hanafi">الحنفي</option></select>
+    <select id="prAsr" class="sel-input" aria-label="مذهب العصر"><option value="standard">الجمهور/الشافعي</option><option value="hanafi">الحنفي</option></select>
   </div>
   </div>
   <h2 class="grp-h">الأذان والتنبيهات</h2>
@@ -145,21 +145,21 @@
   <div class="set-row">
     <span class="lead gold" aria-hidden="true"><i data-icon="friday"></i></span>
     <div class="txt"><div class="lab">الأذان الأول للجمعة</div><div class="sub">قبل الظهر (الخطبة) بـ — تقديري يختلف بالمسجد</div></div>
-    <select id="prFirstAdhan" class="sel-input">
+    <select id="prFirstAdhan" class="sel-input" aria-label="الأذان الأول للجمعة، قبل الخطبة بـ">
       <option value="20">٢٠ دقيقة</option><option value="25">٢٥ دقيقة</option><option value="30">٣٠ دقيقة</option>
     </select>
   </div>
   <div class="set-row">
     <span class="lead gold" aria-hidden="true"><i data-icon="bell"></i></span>
     <div class="txt"><div class="lab">تذكير قبل الأذان</div><div class="sub">في تطبيق الجوال</div></div>
-    <select id="prPre" class="sel-input">
+    <select id="prPre" class="sel-input" aria-label="تذكير قبل الأذان">
       <option value="0">بدون</option><option value="5">٥ دقائق</option><option value="10">١٠ دقائق</option><option value="15">١٥ دقيقة</option><option value="20">٢٠ دقيقة</option><option value="30">٣٠ دقيقة</option>
     </select>
   </div>
   <div class="set-row">
     <span class="lead gold" aria-hidden="true"><i data-icon="volume"></i></span>
     <div class="txt"><div class="lab">صوت تنبيه الصلاة</div><div class="sub">في تطبيق الجوال</div></div>
-    <select id="prSound" class="sel-input"><option value="adhan">الأذان</option><option value="tone">نغمة الجوال</option><option value="silent">بدون صوت</option></select>
+    <select id="prSound" class="sel-input" aria-label="صوت تنبيه الصلاة"><option value="adhan">الأذان</option><option value="tone">نغمة الجوال</option><option value="silent">بدون صوت</option></select>
   </div>
   <div class="set-row">
     <span class="lead gold" aria-hidden="true"><i data-icon="star-crescent"></i></span>
@@ -182,7 +182,7 @@
   <div class="set-row">
     <span class="lead violet" aria-hidden="true"><i data-icon="palette"></i></span>
     <div class="txt"><div class="lab">المظهر</div></div>
-    <div class="seg" id="themeSeg">
+    <div class="seg" id="themeSeg" role="group" aria-label="المظهر">
       <button data-t="auto" class="on">تلقائي</button>
       <button data-t="light">فاتح</button>
       <button data-t="dark">داكن</button>
@@ -201,7 +201,7 @@
   <div class="set-row">
     <span class="lead slate" aria-hidden="true"><i data-icon="calendar"></i></span>
     <div class="txt"><div class="lab">يوم الصرف (ميلادي)</div><div class="sub">افتراضي ٢٥ من كل شهر</div></div>
-    <input id="optSalaryDay" type="number" min="1" max="28" class="num-input" value="25">
+    <input id="optSalaryDay" type="number" min="1" max="28" class="num-input" value="25" aria-label="يوم صرف الراتب، ميلادي">
   </div>
   <div class="set-row">
     <span class="lead slate" aria-hidden="true"><i data-icon="calendar-range"></i></span>
@@ -226,7 +226,7 @@
   <div class="set-row">
     <span class="lead gold" aria-hidden="true"><i data-icon="alarm"></i></span>
     <div class="txt"><div class="lab">منبّه الأحداث</div><div class="sub">يُضاف داخل ملف ICS فيذكّرك تقويم جهازك</div></div>
-    <select id="optReminder" class="sel-input">
+    <select id="optReminder" class="sel-input" aria-label="منبّه الأحداث">
       <option value="none">بدون</option>
       <option value="morning">صباح اليوم (٨ ص)</option>
       <option value="d1">قبل يوم (٨ م)</option>
@@ -287,7 +287,7 @@
   </div>
   <div id="dsTags"></div>
   <div class="ds-actions">
-    <button class="act" id="dsAddEvBtn"><i data-icon="calendar-plus"></i><span>مناسبة</span></button>
+    <button class="act" id="dsAddEvBtn" aria-expanded="false" aria-controls="dsAddRow"><i data-icon="calendar-plus"></i><span>مناسبة</span></button>
     <button class="act" id="dsAddLeaveBtn"><i data-icon="palm"></i><span>إجازة من هنا</span></button>
     <button class="act" id="dsShare"><i data-icon="share"></i><span>مشاركة صورة</span></button>
     <button class="act" id="dsAdd"><i data-icon="calendar-download"></i><span>تقويم الجهاز</span></button>
@@ -310,7 +310,7 @@
 <div class="sheet" id="convSheet" role="dialog" aria-modal="true" aria-labelledby="convH">
   <div class="grab"></div>
   <div class="sheet-head"><div class="sh-txt"><h2 id="convH">محوّل وحاسبة التواريخ</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
-  <div class="seg" id="convSeg" style="margin:4px 0;">
+  <div class="seg" id="convSeg" role="group" aria-label="نوع الحساب" style="margin:4px 0;">
     <button data-c="conv" class="on">تحويل</button>
     <button data-c="diff">الفرق بين تاريخين</button>
   </div>
@@ -319,7 +319,7 @@
     <div class="conv-block">
       <div class="cb-h">من ميلادي ← هجري</div>
       <div class="conv-row"><input type="date" class="conv-date" id="convG" aria-label="التاريخ الميلادي"></div>
-      <div class="conv-out empty" id="convGOut">اختر تاريخًا ميلاديًا</div>
+      <div class="conv-out empty" id="convGOut" aria-live="polite">اختر تاريخًا ميلاديًا</div>
     </div>
     <div class="conv-block">
       <div class="cb-h">من هجري ← ميلادي</div>
@@ -328,7 +328,7 @@
         <select class="conv-sel" id="convHM" aria-label="الشهر الهجري" style="flex:1;min-width:0;"></select>
         <input type="number" class="conv-sel" id="convHY" min="1300" max="1600" placeholder="سنة" aria-label="السنة الهجرية" style="width:90px;">
       </div>
-      <div class="conv-out empty" id="convHOut">أدخل تاريخًا هجريًا</div>
+      <div class="conv-out empty" id="convHOut" aria-live="polite">أدخل تاريخًا هجريًا</div>
     </div>
   </div>
 
@@ -341,7 +341,7 @@
       <div class="cb-h">إلى تاريخ</div>
       <div class="conv-row"><input type="date" class="conv-date" id="convD2" aria-label="إلى تاريخ"></div>
     </div>
-    <div class="conv-out empty" id="convDOut">حدّد التاريخين</div>
+    <div class="conv-out empty" id="convDOut" aria-live="polite">حدّد التاريخين</div>
   </div>
 
   <div class="sheet-actions" hidden><button class="btn ghost" id="convClose">إغلاق</button></div>
