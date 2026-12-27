@@ -102,7 +102,6 @@ button{color:inherit;}
 ::-webkit-scrollbar{width:6px;height:6px;}
 ::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px;}
 ::-webkit-scrollbar-track{background:transparent;}
-.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;}
 .tqi{display:inline-block;flex:none;vertical-align:middle;}
 .icon-btn .tqi{width:22px;height:22px;}
 .btn .tqi,.linkbtn .tqi{width:20px;height:20px;}
