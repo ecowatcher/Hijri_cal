@@ -43,6 +43,7 @@ let dayNotes=store.get('dayNotes',{});     // {'YYYY-M-D': 'note text'}
 /* personal colours: stored keys stay the same; the hues are CSS tokens (--p-<key>, -soft, -ink) so both themes stay legible */
 const MARK_COLORS={v:'var(--p-v)',b:'var(--p-b)',t:'var(--p-t)',o:'var(--p-o)',r:'var(--p-r)'};
 function mkey(c){return MARK_COLORS[c]?c:'v';}
+const SWATCH_NAMES={v:'بنفسجي',b:'أزرق',t:'فيروزي',o:'برتقالي',r:'أحمر',g:'أخضر'};
 function mcol(c){return 'var(--p-'+mkey(c)+')';}
 function mcolSoft(c){return 'var(--p-'+mkey(c)+'-soft)';}
 function mcolInk(c){return 'var(--p-'+mkey(c)+'-ink)';}
@@ -501,6 +502,7 @@ let sheetDay=null;
 function openDay(h,dt,evs){
   sheetDay={h,dt};
   $('dsTitle').textContent=arNum(h.d)+' '+HMONTHS[h.m-1]+' '+arNum(h.y)+' هـ';
+  $('dsMoon').innerHTML=moonSVG(h.d,44);$('dsMoon').title=moonName(h.d);
   $('dsGreg').textContent=WDAYS[dt.getUTCDay()]+'، '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+' م';
   const dc=daysCounter(dt);$('dsGreg').innerHTML+=' <span class="daycount '+dc.cls+'">'+dc.t+'</span>';
   const tg=$('dsTags');tg.innerHTML='';
@@ -521,7 +523,7 @@ function openDay(h,dt,evs){
       PR_ROWS.map(r=>'<div class="dp-cell"><span class="dp-n">'+r[0]+'</span><span class="dp-t">'+fmtPray(t[r[1]])+'</span></div>').join('')+'</div>';
     pe.hidden=false;}
   else pe.hidden=true;
-  $('dsAddRow').style.display='none';$('dsMarkColors').style.display='none';$('dsEvTitle').value='';
+  $('dsAddRow').style.display='none';$('dsMarkColors').style.display='none';$('dsEvTitle').value='';$('dsAddEvBtn').classList.remove('on');
   $('dsNote').value=dayNotes[gkey(dt)]||'';
   openSheet('daySheet');
 }
@@ -616,55 +618,56 @@ $('dsAdd').addEventListener('click',()=>{
 
 /* share the day as a styled image */
 function roundRect(ctx,x,y,w,hh,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+hh,r);ctx.arcTo(x+w,y+hh,x,y+hh,r);ctx.arcTo(x,y+hh,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+/* the share image always sits on the brand teal, so it uses the night palette (fixed, not theme tokens) */
+const SHARE_INK={cream:'#FAF0DC',dim:'rgba(250,240,220,.74)',faint:'rgba(250,240,220,.45)',gold:'#E0B23A',f:'#EBC55E',n:'#6CCB93',p:'#A9B6C4',
+  v:'#B9A0F5',b:'#7FB2E5',t:'#63CDBF',o:'#F0A060',r:'#F08A8A',g:'#6FCF97'};
 function drawShareImage(h,dt){
   const W=1080,H=1350;const cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  const ctx=cv.getContext('2d');
-  const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b1f3a');g.addColorStop(1,'#0a4a86');
+  const ctx=cv.getContext('2d');const K=SHARE_INK,cx=W/2;
+  const PLEX='"IBM Plex Sans Arabic",system-ui,sans-serif',AMIRI='Amiri,"IBM Plex Sans Arabic",serif';
+  const g=ctx.createLinearGradient(0,0,W*.6,H);g.addColorStop(0,'#0A5552');g.addColorStop(1,'#0B3B3C');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  // decorative arcs
-  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;
-  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(W-60,140,180+i*70,0,Math.PI*2);ctx.stroke();}
-  ctx.fillStyle='rgba(0,167,226,.18)';ctx.beginPath();ctx.arc(120,H-120,160,0,Math.PI*2);ctx.fill();
-  ctx.direction='rtl';ctx.textAlign='center';
-  const cx=W/2;
-  // header
-  ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='600 38px system-ui,"Segoe UI"';
-  ctx.fillText('☾ التقويم الهجري · أم القرى',cx,150);
-  // season chip
-  const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());const sc=cssColor(seasonVar(dt));
-  ctx.font='700 34px system-ui';const sw=ctx.measureText(ses.i+' '+ses.n).width+70;
-  ctx.fillStyle=sc;roundRect(ctx,cx-sw/2,210,sw,64,32);ctx.fill();
-  ctx.fillStyle='#fff';ctx.fillText(ses.i+' '+ses.n,cx,254);
-  // big hijri
-  ctx.fillStyle='#fff';ctx.font='800 150px system-ui';ctx.fillText(arNum(h.d),cx,470);
-  ctx.font='800 80px system-ui';ctx.fillText(HMONTHS[h.m-1],cx,580);
-  ctx.font='600 56px system-ui';ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(arNum(h.y)+' هـ',cx,660);
-  // divider
-  ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx-260,720);ctx.lineTo(cx+260,720);ctx.stroke();
-  // gregorian + weekday
-  ctx.fillStyle='#cfe3f5';ctx.font='600 54px system-ui';
-  ctx.fillText(WDAYS[dt.getUTCDay()],cx,800);
-  ctx.font='500 46px system-ui';ctx.fillStyle='rgba(255,255,255,.8)';
-  ctx.fillText(dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+' م',cx,870);
-  // events
-  const evs=eventsFor(h,dt).slice(0,3);const Lv=leaveAt(dt);
-  let yy=980;
-  const items=[];
-  evs.forEach(e=>items.push({t:e.label,c:e.type==='n'?'#ff6b6b':(e.type==='f'?'#43bda7':(e.type==='p'?'#cbd5e1':cssColor(mcol(e.c||'v'))))}));
-  if(Lv)items.push({t:'🏖 '+Lv.t,c:cssColor(lcol(Lv.c).dot)});
+  ctx.strokeStyle='rgba(224,178,58,.10)';ctx.lineWidth=2;
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(W-40,120,190+i*80,0,Math.PI*2);ctx.stroke();}
+  ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  const icon=(n,x,y,s,c)=>{try{if(window.TQIcons)TQIcons.draw(ctx,n,x,y,s,{color:c});}catch(e){}};
+  // wordmark
+  ctx.font='700 58px '+AMIRI;const wm='تقويمي';const ww=ctx.measureText(wm).width;
+  ctx.fillStyle=K.cream;ctx.fillText(wm,cx-26,150);icon('crescent-star',cx+ww/2-10,104,52,K.gold);
+  // tonight's moon
+  ctx.save();ctx.translate(cx,300);ctx.scale(1.7,1.7);
+  ctx.fillStyle='rgba(250,240,220,.10)';ctx.beginPath();ctx.arc(0,0,40,0,Math.PI*2);ctx.fill();
+  const lit=(moonSVG(h.d,1).match(/class="moon-dark"\/><path d="([^"]+)"/)||[])[1];
+  if(lit&&window.Path2D){ctx.fillStyle=K.cream;ctx.fill(new Path2D(lit));}
+  ctx.strokeStyle='rgba(224,178,58,.6)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,0,45,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle=K.dim;ctx.font='500 34px '+PLEX;ctx.fillText(moonName(h.d),cx,430);
+  // the date
+  ctx.fillStyle=K.cream;ctx.font='700 190px '+AMIRI;ctx.fillText(arNum(h.d),cx,640);
+  ctx.font='700 92px '+AMIRI;ctx.fillText(HMONTHS[h.m-1],cx,760);
+  ctx.font='600 46px '+PLEX;ctx.fillStyle=K.dim;ctx.fillText(arNum(h.y)+' هـ',cx,830);
+  ctx.strokeStyle='rgba(224,178,58,.45)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx-220,878);ctx.lineTo(cx+220,878);ctx.stroke();
+  ctx.fillStyle=K.cream;ctx.font='600 50px '+PLEX;ctx.fillText(WDAYS[dt.getUTCDay()],cx,950);
+  ctx.font='500 40px '+PLEX;ctx.fillStyle=K.dim;
+  const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());
+  ctx.fillText(dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+' م · '+ses.n,cx,1010);
+  // occasions (up to three) and the note
+  const evs=eventsFor(h,dt).slice(0,3);const Lv=leaveAt(dt);const items=[];
+  evs.forEach(e=>items.push({t:e.label,c:e.type==='u'?(K[mkey(e.c)]||K.v):(K[e.type]||K.cream)}));
+  if(Lv)items.push({t:Lv.t,c:K[Lv.c]||K.g});
+  let yy=1100;
+  items.slice(0,3).forEach(it=>{ctx.font='600 40px '+PLEX;const tw=Math.min(760,ctx.measureText(it.t).width);
+    ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(cx+tw/2+28,yy-13,11,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=K.cream;ctx.fillText(it.t,cx,yy,760);yy+=64;});
   const note=dayNotes[gkey(dt)];
-  items.slice(0,4).forEach(it=>{
-    ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(cx+300,yy-14,12,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='600 42px system-ui';ctx.fillText(it.t,cx,yy);yy+=72;});
-  if(note){ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='italic 38px system-ui';
-    const nt=note.length>60?note.slice(0,60)+'…':note;ctx.fillText('📝 '+nt,cx,yy);}
-  // footer
-  ctx.fillStyle='rgba(255,255,255,.45)';ctx.font='500 32px system-ui';
-  ctx.fillText('ecowatcher.github.io/Hijri_cal',cx,H-70);
+  if(note&&yy<1250){ctx.fillStyle=K.dim;ctx.font='400 34px '+PLEX;const nt=note.length>60?note.slice(0,60)+'…':note;ctx.fillText(nt,cx,yy,800);}
+  ctx.fillStyle=K.faint;ctx.font='500 30px '+PLEX;
+  ctx.fillText('ecowatcher.github.io/Hijri_cal',cx,H-60);
   return cv;
 }
 $('dsShare').addEventListener('click',async ()=>{
   if(!sheetDay)return;const {h,dt}=sheetDay;
+  try{if(document.fonts&&document.fonts.load)await Promise.all(['700 100px Amiri','600 40px "IBM Plex Sans Arabic"','500 40px "IBM Plex Sans Arabic"'].map(f=>document.fonts.load(f)));}catch(e){}
   let cv;try{cv=drawShareImage(h,dt);}catch(e){toast('تعذّر إنشاء الصورة');return;}
   cv.toBlob(async(blob)=>{
     if(!blob){toast('تعذّر إنشاء الصورة');return;}
@@ -684,9 +687,9 @@ $('dsShare').addEventListener('click',async ()=>{
 let markColorSel='v';
 function renderMarkColors(){const c=$('dsMarkColors');c.innerHTML='';
   Object.keys(MARK_COLORS).forEach(k=>{const b=document.createElement('button');
-    b.style.background=MARK_COLORS[k];if(k===markColorSel)b.className='on';
+    b.style.background=MARK_COLORS[k];b.type='button';b.setAttribute('aria-label','لون '+(SWATCH_NAMES[k]||k));b.setAttribute('aria-pressed',k===markColorSel?'true':'false');if(k===markColorSel)b.className='on';
     b.addEventListener('click',()=>{markColorSel=k;renderMarkColors();});c.appendChild(b);});}
-$('dsAddEvBtn').addEventListener('click',()=>{const r=$('dsAddRow');const show=r.style.display!=='flex';
+$('dsAddEvBtn').addEventListener('click',()=>{const r=$('dsAddRow');const show=r.style.display!=='flex';$('dsAddEvBtn').classList.toggle('on',show);
   r.style.display=show?'flex':'none';
   $('dsMarkColors').style.display=show?'flex':'none';
   if(show){markColorSel='v';renderMarkColors();$('dsEvTitle').focus();}});
@@ -730,7 +733,7 @@ $('myEvClose').addEventListener('click',closeSheets);
 let lfColor='g';
 function renderLfColors(){const c=$('lfColors');c.innerHTML='';
   Object.keys(LEAVE_COLORS).forEach(k=>{const b=document.createElement('button');
-    b.style.background=LEAVE_COLORS[k].dot;if(k===lfColor)b.className='on';
+    b.style.background=LEAVE_COLORS[k].dot;b.type='button';b.setAttribute('aria-label','لون '+(SWATCH_NAMES[k]||k));b.setAttribute('aria-pressed',k===lfColor?'true':'false');if(k===lfColor)b.className='on';
     b.addEventListener('click',()=>{lfColor=k;renderLfColors();});c.appendChild(b);});}
 function openLeaveForm(startIso){
   const todayIso=isoKey(dayUTC(today.getFullYear(),today.getMonth(),today.getDate()));
@@ -885,6 +888,7 @@ window.addEventListener('popstate',function(){
   if(curTab!=='today'){tabPushed=false;showTab('today',true);}   // Android back from a tab goes to «اليوم»
 });
 $('scrim').addEventListener('click',closeSheets);
+document.querySelectorAll('.sheet-x').forEach(b=>b.addEventListener('click',closeSheets));
 $('dsClose').addEventListener('click',closeSheets);
 
 /* ---- prayer-times settings ---- */

@@ -275,36 +275,42 @@
 
 <!-- Day detail sheet -->
 <div class="scrim" id="scrim"></div>
-<div class="sheet" id="daySheet">
+<div class="sheet" id="daySheet" role="dialog" aria-modal="true" aria-labelledby="dsTitle">
   <div class="grab"></div>
-  <h3 id="dsTitle">—</h3>
-  <div class="greg" id="dsGreg">—</div>
+  <div class="sheet-head ds-head">
+    <span class="ds-moon" id="dsMoon" aria-hidden="true"></span>
+    <div class="sh-txt">
+      <h2 class="display" id="dsTitle">—</h2>
+      <div class="greg" id="dsGreg">—</div>
+    </div>
+    <button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button>
+  </div>
   <div id="dsTags"></div>
-  <button class="linkbtn" id="dsAddEvBtn"><i data-icon="add"></i>مناسبة لهذا اليوم</button>
-  <button class="linkbtn" id="dsAddLeaveBtn" style="margin-right:16px;"><i data-icon="palm"></i>إجازة تبدأ من هنا</button>
+  <div class="ds-actions">
+    <button class="act" id="dsAddEvBtn"><i data-icon="calendar-plus"></i><span>مناسبة</span></button>
+    <button class="act" id="dsAddLeaveBtn"><i data-icon="palm"></i><span>إجازة من هنا</span></button>
+    <button class="act" id="dsShare"><i data-icon="share"></i><span>مشاركة صورة</span></button>
+    <button class="act" id="dsAdd"><i data-icon="calendar-download"></i><span>تقويم الجهاز</span></button>
+  </div>
   <div class="addrow" id="dsAddRow">
-    <input id="dsEvTitle" type="text" placeholder="اسم المناسبة" maxlength="40" />
+    <input id="dsEvTitle" type="text" placeholder="اسم المناسبة" maxlength="40" aria-label="اسم المناسبة" />
     <button class="btn primary" id="dsEvSave">حفظ</button>
   </div>
-  <div class="mark-colors" id="dsMarkColors" style="display:none;"></div>
-  <div class="ds-note-lab"><i data-icon="note"></i>مفكرة اليوم</div>
-  <textarea class="note-area" id="dsNote" placeholder="اكتب ملاحظة لهذا اليوم… (تُحفظ تلقائيًا)" maxlength="2000"></textarea>
-  <div class="row"><span class="k">اليوم</span><span class="v" id="dsWeekday">—</span></div>
-  <div class="row"><span class="k">التاريخ الميلادي</span><span class="v" id="dsGregFull">—</span></div>
-  <div class="row"><span class="k">الموسم</span><span class="v" id="dsSeason">—</span></div>
+  <div class="mark-colors" id="dsMarkColors" style="display:none;" role="group" aria-label="لون العلامة"></div>
   <div id="dsPrayer" class="ds-prayer" hidden></div>
-  <div class="sheet-actions">
-    <button class="btn primary" id="dsShare"><i data-icon="share"></i>مشاركة كصورة</button>
-    <button class="btn ghost" id="dsAdd">إضافة (.ics)</button>
-    <button class="btn ghost" id="dsClose">إغلاق</button>
-  </div>
+  <div class="ds-note-lab"><i data-icon="note"></i><label for="dsNote">مفكرة اليوم</label></div>
+  <textarea class="note-area" id="dsNote" placeholder="اكتب ملاحظة لهذا اليوم… (تُحفظ تلقائيًا)" maxlength="2000"></textarea>
+  <div class="row" hidden><span class="k">اليوم</span><span class="v" id="dsWeekday">—</span></div>
+  <div class="row" hidden><span class="k">التاريخ الميلادي</span><span class="v" id="dsGregFull">—</span></div>
+  <div class="row ds-season"><span class="k">الموسم</span><span class="v" id="dsSeason">—</span></div>
+  <div class="sheet-actions" hidden><button class="btn ghost" id="dsClose">إغلاق</button></div>
 </div>
 
-<!-- Settings sheet -->
-<div class="sheet" id="convSheet">
+<!-- Converter sheet -->
+<div class="sheet" id="convSheet" role="dialog" aria-modal="true" aria-labelledby="convH">
   <div class="grab"></div>
-  <h3 style="margin-bottom:12px;">محوّل وحاسبة التواريخ</h3>
-  <div class="seg" id="convSeg" style="margin-bottom:4px;">
+  <div class="sheet-head"><div class="sh-txt"><h2 id="convH">محوّل وحاسبة التواريخ</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <div class="seg" id="convSeg" style="margin:4px 0;">
     <button data-c="conv" class="on">تحويل</button>
     <button data-c="diff">الفرق بين تاريخين</button>
   </div>
@@ -312,15 +318,15 @@
   <div class="conv-pane on" id="paneConv">
     <div class="conv-block">
       <div class="cb-h">من ميلادي ← هجري</div>
-      <div class="conv-row"><input type="date" class="conv-date" id="convG"></div>
+      <div class="conv-row"><input type="date" class="conv-date" id="convG" aria-label="التاريخ الميلادي"></div>
       <div class="conv-out empty" id="convGOut">اختر تاريخًا ميلاديًا</div>
     </div>
     <div class="conv-block">
       <div class="cb-h">من هجري ← ميلادي</div>
       <div class="conv-row">
-        <input type="number" class="conv-sel" id="convHD" min="1" max="30" placeholder="يوم" style="width:70px;">
-        <select class="conv-sel" id="convHM" style="flex:1;"></select>
-        <input type="number" class="conv-sel" id="convHY" min="1300" max="1600" placeholder="سنة" style="width:90px;">
+        <input type="number" class="conv-sel" id="convHD" min="1" max="30" placeholder="يوم" aria-label="اليوم الهجري" style="width:70px;">
+        <select class="conv-sel" id="convHM" aria-label="الشهر الهجري" style="flex:1;min-width:0;"></select>
+        <input type="number" class="conv-sel" id="convHY" min="1300" max="1600" placeholder="سنة" aria-label="السنة الهجرية" style="width:90px;">
       </div>
       <div class="conv-out empty" id="convHOut">أدخل تاريخًا هجريًا</div>
     </div>
@@ -329,24 +335,22 @@
   <div class="conv-pane" id="paneDiff">
     <div class="conv-block">
       <div class="cb-h">من تاريخ</div>
-      <div class="conv-row"><input type="date" class="conv-date" id="convD1"></div>
+      <div class="conv-row"><input type="date" class="conv-date" id="convD1" aria-label="من تاريخ"></div>
     </div>
     <div class="conv-block">
       <div class="cb-h">إلى تاريخ</div>
-      <div class="conv-row"><input type="date" class="conv-date" id="convD2"></div>
+      <div class="conv-row"><input type="date" class="conv-date" id="convD2" aria-label="إلى تاريخ"></div>
     </div>
     <div class="conv-out empty" id="convDOut">حدّد التاريخين</div>
   </div>
 
-  <div class="sheet-actions">
-    <button class="btn ghost" id="convClose" style="flex:1;">إغلاق</button>
-  </div>
+  <div class="sheet-actions" hidden><button class="btn ghost" id="convClose">إغلاق</button></div>
 </div>
 
 <!-- Date picker sheet -->
-<div class="sheet" id="pickSheet">
+<div class="sheet" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
   <div class="grab"></div>
-  <h3 id="pickTitle">انتقل إلى تاريخ</h3>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="pickTitle">انتقل إلى تاريخ</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
   <div class="pick-year">
     <button class="icon-btn" id="pyMinus" aria-label="سنة أقل"><i data-icon="minus"></i></button>
     <div class="py-box"><input id="pyInput" type="number" inputmode="numeric" aria-label="السنة"><span id="pyEra">هـ</span></div>
@@ -356,44 +360,44 @@
 </div>
 
 <!-- My events sheet -->
-<div class="sheet" id="myEvSheet">
+<div class="sheet" id="myEvSheet" role="dialog" aria-modal="true" aria-labelledby="myEvH">
   <div class="grab"></div>
-  <h3>مناسباتي</h3>
-  <div id="myEvList" class="list" style="margin-top:12px;max-height:50vh;overflow:auto;"></div>
-  <div class="sheet-actions"><button class="btn ghost" id="myEvClose" style="flex:1;">إغلاق</button></div>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="myEvH">مناسباتي</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <div id="myEvList" class="list" style="max-height:60vh;overflow:auto;"></div>
+  <div class="sheet-actions" hidden><button class="btn ghost" id="myEvClose">إغلاق</button></div>
 </div>
 
 <!-- Search sheet -->
-<div class="sheet" id="searchSheet">
+<div class="sheet" id="searchSheet" role="dialog" aria-modal="true" aria-labelledby="searchH">
   <div class="grab"></div>
-  <h3>بحث عن مناسبة</h3>
-  <input class="search-input" id="searchInput" type="search" placeholder="اسم مناسبة: عيد، الوطني، رواتب…" />
-  <div id="searchResults" class="list" style="margin-top:12px;max-height:55vh;overflow:auto;"></div>
-  <div class="sheet-actions"><button class="btn ghost" id="searchClose" style="flex:1;">إغلاق</button></div>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="searchH">بحث عن مناسبة</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <input class="search-input" id="searchInput" type="search" placeholder="اسم مناسبة: عيد، الوطني، رواتب…" aria-label="ابحث عن مناسبة" />
+  <div id="searchResults" class="list" style="margin-top:12px;max-height:60vh;overflow:auto;"></div>
+  <div class="sheet-actions" hidden><button class="btn ghost" id="searchClose">إغلاق</button></div>
 </div>
 
 <!-- My leaves sheet -->
-<div class="sheet" id="myLeaveSheet">
+<div class="sheet" id="myLeaveSheet" role="dialog" aria-modal="true" aria-labelledby="myLeaveH">
   <div class="grab"></div>
-  <h3>إجازاتي</h3>
-  <div id="myLeaveList" class="list" style="margin-top:12px;max-height:46vh;overflow:auto;"></div>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="myLeaveH">إجازاتي</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <div id="myLeaveList" class="list" style="max-height:52vh;overflow:auto;"></div>
   <div class="sheet-actions">
-    <button class="btn primary" id="leaveAddBtn" style="flex:1;"><i data-icon="add"></i>إضافة إجازة</button>
-    <button class="btn ghost" id="myLeaveClose" style="flex:1;">إغلاق</button>
+    <button class="btn primary" id="leaveAddBtn"><i data-icon="add"></i>إضافة إجازة</button>
+    <button class="btn ghost" id="myLeaveClose" hidden>إغلاق</button>
   </div>
 </div>
 
 <!-- Leave form sheet -->
-<div class="sheet" id="leaveFormSheet">
+<div class="sheet" id="leaveFormSheet" role="dialog" aria-modal="true" aria-labelledby="lfH">
   <div class="grab"></div>
-  <h3>إجازة جديدة</h3>
-  <input class="search-input" id="lfTitle" type="text" maxlength="40" placeholder="اسم الإجازة (مثل: إجازة سنوية)" style="margin-bottom:12px;" />
-  <div class="lf-row"><span class="lf-k">من</span><input id="lfStart" type="date" class="lf-date" /></div>
-  <div class="lf-row"><span class="lf-k">إلى</span><input id="lfEnd" type="date" class="lf-date" /></div>
-  <div class="lf-row"><span class="lf-k">اللون</span><div class="lf-colors" id="lfColors"></div></div>
+  <div class="sheet-head"><div class="sh-txt"><h2 id="lfH">إجازة جديدة</h2></div><button class="icon-btn sheet-x" aria-label="إغلاق"><i data-icon="close"></i></button></div>
+  <input class="search-input" id="lfTitle" type="text" maxlength="40" placeholder="اسم الإجازة (مثل: إجازة سنوية)" aria-label="اسم الإجازة" style="margin-bottom:12px;" />
+  <div class="lf-row"><label class="lf-k" for="lfStart">من</label><input id="lfStart" type="date" class="lf-date" /></div>
+  <div class="lf-row"><label class="lf-k" for="lfEnd">إلى</label><input id="lfEnd" type="date" class="lf-date" /></div>
+  <div class="lf-row"><span class="lf-k">اللون</span><div class="lf-colors" id="lfColors" role="group" aria-label="لون الإجازة"></div></div>
   <div class="sheet-actions">
-    <button class="btn primary" id="lfSave" style="flex:1;">حفظ</button>
-    <button class="btn ghost" id="lfCancel" style="flex:1;">إلغاء</button>
+    <button class="btn primary" id="lfSave">حفظ</button>
+    <button class="btn ghost" id="lfCancel">إلغاء</button>
   </div>
 </div>
 
