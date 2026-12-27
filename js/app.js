@@ -6,7 +6,18 @@ function prayCountdown(mins){return mins>=60?('بعد '+arNum(Math.floor(mins/60
 const darkMQ=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
 function resolvedTheme(){return (S.theme==='light'||S.theme==='dark')?S.theme:((darkMQ&&darkMQ.matches)?'dark':'light');}
 function applyTheme(){const h=document.documentElement;const t=resolvedTheme();h.setAttribute('data-theme',t);window.__theme=t;
-  const bg=getComputedStyle(h).getPropertyValue('--bg').trim();if(bg)document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.setAttribute('content',bg));}
+  const bg=getComputedStyle(h).getPropertyValue('--bg').trim();if(bg)document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.setAttribute('content',bg));
+  syncBars(t,bg);}
+/* Android: paint the status and navigation bars in the page background with readable icons.
+   Bars exists in 5.0+ APKs only; on the web and on older APKs this does nothing. */
+function cssColorToHex(c){c=(c||'').trim();if(!c)return null;if(/^#[0-9a-f]{6}$/i.test(c))return c.toUpperCase();
+  try{const x=document.createElement('canvas').getContext('2d');if(!x)return null;x.fillStyle='#010203';x.fillStyle=c;
+    if(x.fillStyle==='#010203'&&!/^#010203$/i.test(c))return null;x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;
+    return '#'+[d[0],d[1],d[2]].map(n=>(n<16?'0':'')+n.toString(16)).join('').toUpperCase();}catch(e){return null;}}
+function syncBars(t,bg){try{const C=window.Capacitor;if(!C||typeof C.isNativePlatform!=='function'||!C.isNativePlatform())return;
+  const P=C.Plugins||{},dark=t==='dark',hex=cssColorToHex(bg)||(dark?'#071718':'#F5F0E6');
+  if(P.SystemBars&&typeof P.SystemBars.setStyle==='function')Promise.resolve(P.SystemBars.setStyle({style:dark?'DARK':'LIGHT'})).catch(()=>{});
+  if(P.Bars&&typeof P.Bars.setColors==='function')Promise.resolve(P.Bars.setColors({color:hex,dark:dark})).catch(()=>{});}catch(e){}}
 if(darkMQ){const onMQ=()=>{if(S.theme==='auto')applyTheme();};if(darkMQ.addEventListener)darkMQ.addEventListener('change',onMQ);else if(darkMQ.addListener)darkMQ.addListener(onMQ);}
 applyTheme();
 
