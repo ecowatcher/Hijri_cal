@@ -136,3 +136,61 @@ function nextPrayerOf(s,nowMs){const cn=cityNowOf(s,nowMs);const y=cn.getUTCFull
   const dt2=new Date(dt0.getTime()+86400000);const t2=prayerTimesOf(s,gregToHijri(dt2),dt2);
   return{key:'fajr',name:'الفجر',mins:Math.round((24-nowH+t2.fajr)*60),tomorrow:true};
 }
+
+/* ---------- adhan plan: every notification the app schedules, as plain data (pure; notify.js hands it to the
+   native plugin). The whole plan is built and checked before anything already scheduled is touched.
+   Stable ids: a prayer keeps its id across reschedules, so an id never means a different prayer.
+   Ranges: adhan 1000–1399 · pre-adhan 2000–2399 · special days 3000–3199 · renewal 3900
+   (versions up to 4.x used 1–260; notify.js cancels every pending id before scheduling, whatever its range). ---------- */
+const PLAN_DAYS=30, PLAN_CAP=400, PLAN_LEAD_MS=2000;   // Android refuses more than 500 alarms per app; stay well under
+function adhanInstant(dtU,hoursDec,tz){return new Date(dtU.getTime()+Math.round((hoursDec-tz)*60)*60000);} // city day (UTC midnight) + city hours → instant
+function buildAdhanPlan(s,nowMs,opts){
+  opts=opts||{};
+  const DAYS=opts.days||PLAN_DAYS,CAP=opts.cap||PLAN_CAP,soon=nowMs+PLAN_LEAD_MS;
+  const plan={events:[],adhan:[],pre:[],days:[],renew:null,list:[]};
+  if(!s||!s.prOn)return plan;
+  const c=prayCoordsOf(s),cn=cityNowOf(s,nowMs);
+  const day0=dayUTC(cn.getUTCFullYear(),cn.getUTCMonth(),cn.getUTCDate());
+  const tzAt=dt=>tzOf(s,dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate());
+  const eday=dt=>Math.round(dt.getTime()/86400000);
+  const off=(s.firstAdhanMin||30)/60;
+  for(let i=0;i<DAYS;i++){
+    const dtU=new Date(day0.getTime()+i*86400000),tz=tzAt(dtU);
+    const h=gregToHijri(dtU),t=prayerTimesOf(s,h,dtU),fri=dtU.getUTCDay()===5;
+    const rows=[[t.fajr,'الفجر','fajr',0]];
+    if(fri)rows.push([t.dhuhr-off,'الأذان الأول · الجمعة','first',1],[t.dhuhr,'الجمعة · الخطبة','dhuhr',2]);
+    else rows.push([t.dhuhr,'الظهر','dhuhr',2]);
+    rows.push([t.asr,'العصر','asr',3],[t.maghrib,'المغرب','maghrib',4],[t.isha,'العشاء','isha',5]);
+    for(const r of rows){const at=adhanInstant(dtU,r[0],tz);
+      if(!isFinite(at.getTime()))continue;     // a time that can't be computed (polar day/night) gets no alarm, never a bogus one
+      plan.events.push({at,name:r[1],key:r[2],slot:r[3],eday:eday(dtU),city:c.n,h,dtU,tz});}
+  }
+  plan.events.sort((a,b)=>a.at-b.at);
+  // anything due after the next 2 s is (re)scheduled, so opening the app just before an adhan never drops it
+  for(const x of plan.events){if(x.at.getTime()<=soon)continue;
+    plan.adhan.push({id:1000+(x.eday%40)*10+x.slot,at:x.at,kind:'adhan',key:x.key,title:x.name,body:'حان الآن وقت '+x.name+' — '+x.city});}
+  const pre=Number(s.preAdhanMin)||0;
+  if(pre>0)for(const x of plan.events){if(x.key==='first')continue;
+    const at=new Date(x.at.getTime()-pre*60000);if(at.getTime()<=soon)continue;
+    plan.pre.push({id:2000+(x.eday%40)*10+x.slot,at,kind:'pre',key:x.key,title:x.name+' بعد '+arNum(pre)+(pre<=10?' دقائق':' دقيقة'),body:'استعد للصلاة — '+x.city});}
+  if(s.prDays)for(let i=1,k=0;i<=120&&k<20;i++){           // special days: 8 PM city time the evening before
+    const dtU=new Date(day0.getTime()+i*86400000),sd=specialDayNotice(gregToHijri(dtU));if(!sd)continue;
+    const prev=new Date(dtU.getTime()-86400000),at=adhanInstant(prev,20,tzAt(prev));
+    if(at.getTime()<=soon)continue;
+    plan.days.push({id:3000+eday(dtU)%200,at,kind:'days',key:sd.key,title:sd.title,body:sd.body});k++;}
+  if(plan.adhan.length){                                      // last day of the window, 9 AM: ask the user to open the app
+    const last=new Date(day0.getTime()+(DAYS-1)*86400000),at=adhanInstant(last,9,tzAt(last));
+    if(at.getTime()>soon)plan.renew={id:3900,at,kind:'renew',key:'renew',title:'جدّد مواعيد الأذان',body:'مواعيد الأذان المجدولة تنتهي بعد اليوم. افتح تقويمي لتجديدها.'};}
+  // cap: the adhan comes first, then the renewal notice, special days, and pre-adhan reminders last
+  if(plan.adhan.length>CAP-1)plan.adhan.length=Math.max(0,CAP-1);
+  let room=CAP-plan.adhan.length-(plan.renew?1:0);
+  plan.days=plan.days.slice(0,Math.max(0,room));room-=plan.days.length;
+  plan.pre=plan.pre.slice(0,Math.max(0,room));
+  plan.list=plan.adhan.concat(plan.pre,plan.days,plan.renew?[plan.renew]:[]);
+  const seen=new Set();
+  for(const n of plan.list){
+    if(seen.has(n.id))throw new Error('duplicate notification id '+n.id);
+    if(!(n.at instanceof Date)||!isFinite(n.at.getTime())||n.at.getTime()<=soon)throw new Error('bad time for id '+n.id);
+    seen.add(n.id);}
+  return plan;
+}

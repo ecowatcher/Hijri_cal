@@ -1,5 +1,6 @@
 /* ===== تنبيهات الصلاة الأصلية (Capacitor Local Notifications) =====
-   تُجدول الصلوات الخمس (ومعالجة الجمعة) لـ ١٤ يومًا قادمة وتنطلق والتطبيق مغلق، بصوت أذان.
+   تُجدول الصلوات الخمس (ومعالجة الجمعة) لـ ٣٠ يومًا قادمة وتنطلق والتطبيق مغلق، بصوت أذان.
+   - الخطة كاملة تُبنى في core.js ‏(buildAdhanPlan) وتُفحص قبل لمس أي تنبيه مجدول؛ لو فشل بناؤها تبقى التنبيهات القديمة.
    - الأوقات تُحسب بتوقيت المدينة المختارة (مدن المملكة = UTC+3) وتُحوَّل إلى لحظة مطلقة،
      فلا تتأثر بمنطقة الجوال الزمنية.
    - إيقاف «أوقات الصلاة» يلغي كل التنبيهات المجدولة فورًا. */
@@ -12,63 +13,15 @@
     var APP = C.Plugins && C.Plugins.App;
     if (!LN) return;
 
-    var DAYS = 14, MAX = 100;   // 14 days × 6 alerts (+ Friday extra) fits; Android allows far more pending alarms
-
-    // absolute instant of a prayer: city calendar day (UTC date) + decimal hours in the city's time zone
-    function instant(dtU, hoursDec, tz) {
-      return new Date(dtU.getTime() + Math.round((hoursDec - tz) * 60) * 60000);
-    }
-    // all prayer instants for the next DAYS days (absolute times in the city's zone)
-    function prayerEvents() {
-      var out = [], off = (S.firstAdhanMin || 30) / 60, c = prayCoords();
-      var cn = cityNow(), day0 = dayUTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate());
-      for (var i = 0; i < DAYS; i++) {
-        var dtU = new Date(day0.getTime() + i * 86400000);
-        var y = dtU.getUTCFullYear(), m = dtU.getUTCMonth(), d = dtU.getUTCDate();
-        var tz = tzFor(y, m, d);
-        var h = gregToHijri(dtU), t = prayerTimesFor(h, dtU), fri = dtU.getUTCDay() === 5;
-        var rows = [];
-        rows.push([t.fajr, 'الفجر', 'fajr']);
-        if (fri) { rows.push([t.dhuhr - off, 'الأذان الأول · الجمعة', 'first']); rows.push([t.dhuhr, 'الجمعة · الخطبة', 'dhuhr']); }
-        else rows.push([t.dhuhr, 'الظهر', 'dhuhr']);
-        rows.push([t.asr, 'العصر', 'asr']); rows.push([t.maghrib, 'المغرب', 'maghrib']); rows.push([t.isha, 'العشاء', 'isha']);
-        for (var r = 0; r < rows.length; r++) out.push({ at: instant(dtU, rows[r][0], tz), name: rows[r][1], key: rows[r][2], city: c.n, h: h, dtU: dtU, tz: tz });
-      }
-      out.sort(function (a, b) { return a.at - b.at; });
-      return out;
-    }
     var SOUND_CH = { adhan: 'prayer', tone: 'prayer_tone', silent: 'prayer_silent' };
-    function buildList(events) {
-      var now = Date.now(), list = [], ch = SOUND_CH[S.prSound] || 'prayer';
-      // 1..100: adhan alerts
-      events.filter(function (x) { return x.at.getTime() > now + 60000; }).slice(0, MAX).forEach(function (x, idx) {
-        var n = { id: idx + 1, title: '🕌 ' + x.name, body: 'حان الآن وقت ' + x.name + ' — ' + x.city,
-          schedule: { at: x.at, allowWhileIdle: true }, channelId: ch, smallIcon: 'ic_stat_name' };
-        if (ch === 'prayer') n.sound = 'adhan.wav';
-        list.push(n);
-      });
-      // 101..200: reminder N minutes before (not for the Friday first adhan)
-      var pre = S.preAdhanMin || 0;
-      if (pre > 0) {
-        events.filter(function (x) { return x.key !== 'first' && x.at.getTime() - pre * 60000 > now + 60000; }).slice(0, 100).forEach(function (x, idx) {
-          list.push({ id: 101 + idx, title: '⏳ ' + x.name + ' بعد ' + arNum(pre) + (pre <= 10 ? ' دقائق' : ' دقيقة'), body: 'استعد للصلاة — ' + x.city,
-            schedule: { at: new Date(x.at.getTime() - pre * 60000), allowWhileIdle: true }, channelId: 'prayer_pre', smallIcon: 'ic_stat_name' });
-        });
-      }
-      // 201..260: special days, 8 PM city time the evening before
-      if (S.prDays) {
-        var cn = cityNow(), day0 = dayUTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate()), k = 0;
-        for (var i = 1; i <= 120 && k < 60; i++) {
-          var dtU = new Date(day0.getTime() + i * 86400000), h = gregToHijri(dtU), sd = specialDayNotice(h);
-          if (!sd) continue;
-          var prev = new Date(dtU.getTime() - 86400000), tz = tzFor(prev.getUTCFullYear(), prev.getUTCMonth(), prev.getUTCDate());
-          var at = instant(prev, 20, tz);
-          if (at.getTime() <= now + 60000) continue;
-          list.push({ id: 201 + k, title: sd.title, body: sd.body, schedule: { at: at, allowWhileIdle: true }, channelId: 'days', smallIcon: 'ic_stat_name' });
-          k++;
-        }
-      }
-      return list;
+    // a plan record (core.js) → the plugin's notification object
+    function toNative(n) {
+      var o = { id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, smallIcon: 'ic_stat_name' };
+      if (n.kind === 'adhan') { o.channelId = SOUND_CH[S.prSound] || 'prayer'; if (o.channelId === 'prayer') o.sound = 'adhan.wav'; }
+      else if (n.kind === 'pre') o.channelId = 'prayer_pre';
+      else if (n.kind === 'days') o.channelId = 'days';
+      else o.channelId = 'app';
+      return o;
     }
     // home-screen widget: hand the next prayers and Hijri labels to the native widget (if this APK has it)
     var Widget = (C.registerPlugin ? C.registerPlugin('Widget') : (C.Plugins && C.Plugins.Widget)) || null;
@@ -81,7 +34,7 @@
           if (!seen[dk]) { seen[dk] = 1; days.push({ date: dk, tz: x.tz, hijri: arNum(x.h.d) + ' ' + HMONTHS[x.h.m - 1] + ' ' + arNum(x.h.y) + ' هـ', ramadan: x.h.m === 9 }); }
           return { at: x.at.getTime(), name: x.name.split(' ·')[0], time: fmtPray(x.at.getUTCHours() + x.tz + x.at.getUTCMinutes() / 60) };
         });
-        await Widget.update({ data: JSON.stringify({ city: prayCoords().n, prayers: items, days: days }) });
+        await Widget.update({ data: JSON.stringify({ city: S.prOn ? prayCoords().n : '', prayers: items, days: days }) });
       } catch (e) {}
     }
     async function ensurePerm() {
@@ -91,38 +44,70 @@
         return p.display === 'granted';
       } catch (e) { return false; }
     }
+    async function ensureChannels() {
+      if (!LN.createChannel) return;
+      // a channel's sound can't change after creation, so each sound choice has its own channel
+      var chans = [
+        { id: 'prayer', name: 'أوقات الصلاة (أذان)', description: 'تنبيهات أوقات الصلاة بصوت الأذان', importance: 5, sound: 'adhan.wav', visibility: 1, vibration: true },
+        { id: 'prayer_tone', name: 'أوقات الصلاة (نغمة)', description: 'تنبيهات أوقات الصلاة بنغمة الجوال', importance: 4, visibility: 1, vibration: true },
+        { id: 'prayer_silent', name: 'أوقات الصلاة (بدون صوت)', description: 'تنبيهات أوقات الصلاة بدون صوت', importance: 2, visibility: 1, vibration: false },
+        { id: 'prayer_pre', name: 'تذكير قبل الأذان', description: 'تذكير قبل الصلاة بوقت تختاره', importance: 4, visibility: 1, vibration: true },
+        { id: 'days', name: 'الأيام الفاضلة', description: 'الأيام البيض وعرفة وعاشوراء ورمضان والعيد', importance: 3, visibility: 1, vibration: false },
+        { id: 'app', name: 'تنبيهات التطبيق', description: 'تذكير بفتح التطبيق لتجديد مواعيد الأذان', importance: 3, visibility: 1, vibration: false }];
+      for (var ci = 0; ci < chans.length; ci++) { try { await LN.createChannel(chans[ci]); } catch (e) {} }
+    }
+    // every id any version may have used (4.x: 1–260; now 1000–3900), for when the pending list can't be read
+    function knownIds() {
+      var a = [], i;
+      for (i = 1; i <= 260; i++) a.push(i);
+      for (i = 1000; i < 1400; i++) a.push(i);
+      for (i = 2000; i < 2400; i++) a.push(i);
+      for (i = 3000; i < 3200; i++) a.push(i);
+      a.push(3900);
+      return a;
+    }
+    // cancel every pending notification of this app, whatever id scheme scheduled it, so nothing doubles up
     async function cancelAll() {
-      try {
-        var pend = await LN.getPending();
-        if (pend && pend.notifications && pend.notifications.length)
-          await LN.cancel({ notifications: pend.notifications.map(function (n) { return { id: n.id }; }) });
-      } catch (e) {}
+      var ids;
+      try { var pend = await LN.getPending(); ids = ((pend && pend.notifications) || []).map(function (n) { return n.id; }); }
+      catch (e) { ids = knownIds(); }
+      if (!ids.length) return;
+      try { await LN.cancel({ notifications: ids.map(function (id) { return { id: id }; }) }); } catch (e) {}
     }
     var running = false, again = false;
+    window.__adhanStatus = { at: 0, scheduled: 0, note: 'not run yet' };   // for debugging from the console
     async function reschedule() {
       if (running) { again = true; return; }          // avoid overlapping cancel/schedule runs
       running = true;
+      var st = { at: Date.now(), scheduled: 0, note: 'ok' };
       try {
-        if (typeof S === 'undefined') return;
-        await cancelAll();                             // always clear first, so turning prayers off really stops alerts
-        if (!S.prOn) return;
-        var events = prayerEvents();
-        pushWidget(events);
-        if (!(await ensurePerm())) return;
-        if (LN.createChannel) {
-          // a channel's sound can't change after creation, so each sound choice has its own channel
-          var chans = [
-            { id: 'prayer', name: 'أوقات الصلاة (أذان)', description: 'تنبيهات أوقات الصلاة بصوت الأذان', importance: 5, sound: 'adhan.wav', visibility: 1, vibration: true },
-            { id: 'prayer_tone', name: 'أوقات الصلاة (نغمة)', description: 'تنبيهات أوقات الصلاة بنغمة الجوال', importance: 4, visibility: 1, vibration: true },
-            { id: 'prayer_silent', name: 'أوقات الصلاة (بدون صوت)', description: 'تنبيهات أوقات الصلاة بدون صوت', importance: 2, visibility: 1, vibration: false },
-            { id: 'prayer_pre', name: 'تذكير قبل الأذان', description: 'تذكير قبل الصلاة بوقت تختاره', importance: 4, visibility: 1, vibration: true },
-            { id: 'days', name: 'الأيام الفاضلة', description: 'الأيام البيض وعرفة وعاشوراء ورمضان والعيد', importance: 3, visibility: 1, vibration: false }];
-          for (var ci = 0; ci < chans.length; ci++) { try { await LN.createChannel(chans[ci]); } catch (e) {} }
+        if (typeof S === 'undefined' || typeof buildAdhanPlan !== 'function') { st.note = 'app scripts missing'; return; }
+        // 1) build and check the whole plan first; if that fails, the alarms already scheduled stay as they are
+        var plan;
+        try { plan = buildAdhanPlan(S, Date.now()); } catch (e) { st.note = 'plan failed: ' + (e && e.message); return; }
+        pushWidget(plan.events);
+        if (!S.prOn) { await cancelAll(); st.note = 'prayer times off'; return; }   // turning prayers off really stops alerts
+        if (!(await ensurePerm())) { await cancelAll(); st.note = 'no notification permission'; return; }
+        await ensureChannels();
+        var list = plan.list.map(toNative);
+        // 2) replace: cancel everything pending, then schedule the new plan
+        await cancelAll();
+        try {
+          if (list.length) await LN.schedule({ notifications: list });
+          st.scheduled = list.length;
+        } catch (e) {
+          // 3) the full list was refused: keep at least the adhan itself
+          st.note = 'full schedule failed: ' + (e && e.message);
+          try {
+            var a = plan.adhan.map(toNative);
+            if (a.length) await LN.schedule({ notifications: a });
+            st.scheduled = a.length; st.note += ' · adhan only';
+          } catch (e2) { st.note += ' · adhan-only failed: ' + (e2 && e2.message); }
         }
-        var list = buildList(events);
-        if (list.length) await LN.schedule({ notifications: list });
       } catch (e) {
+        st.note = 'error: ' + (e && e.message);
       } finally {
+        window.__adhanStatus = st;
         running = false;
         if (again) { again = false; reschedule(); }
       }

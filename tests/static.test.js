@@ -15,8 +15,7 @@ test('the scripts declare no global twice (a second const/let of a name is a Syn
 
 // notify.js runs native-only and reaches these through the shared global scope; if one goes missing,
 // rescheduling throws and no adhan is scheduled. They must come from core.js / data.js (no DOM needed).
-const NOTIFY_NEEDS = ['S', 'specialDayNotice', 'gregToHijri', 'dayUTC', 'HMONTHS', 'arNum', 'fmtPray',
-  'prayCoords', 'tzFor', 'cityNow', 'prayerTimesFor'];
+const NOTIFY_NEEDS = ['S', 'buildAdhanPlan', 'HMONTHS', 'arNum', 'fmtPray', 'prayCoords'];
 test('every global notify.js depends on is defined by core.js + data.js', () => {
   const src = read('notify.js');
   const { get } = load();
