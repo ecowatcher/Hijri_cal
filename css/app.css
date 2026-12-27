@@ -110,8 +110,8 @@ button{color:inherit;}
 .chev .tqi{width:16px;height:16px;}
 .tag .tqi,.season .tqi{width:16px;height:16px;}
 /* optical weight: under 20px the 1.75 grid stroke falls below 1.4px on screen; keep small icons near 1.5px like the 22–24px ones */
-.tag .tqi,.season .tqi,.hchip .tqi,.chev .tqi,.sico .tqi{stroke-width:2.25;}
-.ds-note-lab .tqi,.city-chip .tqi,.mtitle .chev .tqi{stroke-width:2;}
+.tag .tqi,.season .tqi,.hchip .tqi,.chev .tqi,.sico .tqi,.ev .meta .t .tqi{stroke-width:2.25;}
+.ds-note-lab .tqi,.city-chip .tqi,.mtitle .chev .tqi,.tc-ramadan .tqi{stroke-width:2;}
 .tc-ramadan span{display:inline-flex;align-items:center;gap:6px;}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 .num,.cell .hd,.cell .gd,.tp-t,.dp-t,.ev .badge .d,.daycount,.qb-deg,.ver-val{font-variant-numeric:tabular-nums;}
@@ -617,6 +617,7 @@ button{color:inherit;}
 .as-t{font-size:16px;font-weight:600;line-height:1.45;}
 .as-d{font-size:14px;line-height:1.5;color:var(--ink2);margin-top:2px;}
 .as-ok{display:inline-flex;align-items:center;gap:4px;font-size:15px;font-weight:600;color:var(--nat);white-space:nowrap;}
+.as-ok .tqi{width:18px;height:18px;stroke-width:2.25;}
 .as-btn{min-height:44px;padding:0 16px;border:0;border-radius:var(--r-inner);background:var(--accent);color:var(--on-accent);font:inherit;font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;}
 .as-tip{padding:14px 0;border-top:1px solid var(--line);}
 .as-tip-t{font-size:14.5px;line-height:1.6;}
