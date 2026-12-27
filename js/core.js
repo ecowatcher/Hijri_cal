@@ -52,6 +52,20 @@ const Pray=(function(){
     const o={fajr,sunrise,dhuhr,asr,maghrib,isha};for(const k in o)o[k]=adj(o[k]);
     if(isNaN(o.fajr))o.fajr=fixHour(o.sunrise-1.5);   // high-latitude guard (never triggers in KSA)
     if(isNaN(o.isha))o.isha=fixHour(o.maghrib+1.5);
+    /* Only where the lines above still fail (none of this can happen in Saudi Arabia; tests/snapshot.test.js proves
+       the preset cities are bit-identical): */
+    // polar day or night, no sunrise/sunset at all: borrow the missing times from the nearest latitude that has them (±65°)
+    if(Math.abs(lat)>65&&(isNaN(o.sunrise)||isNaN(o.maghrib))){
+      const n=times(y,m,d,lat>0?65:-65,lng,tz,methodKey,asrKey,isRamadan);
+      for(const k in o)if(isNaN(o[k]))o[k]=n[k];
+    }
+    // fixHour wraps times across midnight; keep each on its own prayer day (fajr may be <0 = the evening before,
+    // maghrib/isha may be ≥24 = after midnight) so alarms, the countdown and exports land on the right date
+    if(o.sunrise>o.dhuhr)o.sunrise-=24;
+    if(o.fajr>o.sunrise)o.fajr-=24;
+    if(o.asr<o.dhuhr)o.asr+=24;
+    if(o.maghrib<o.asr)o.maghrib+=24;
+    if(o.isha<o.maghrib)o.isha+=24;
     return o;
   }
   return {times,CITIES,CITY_ORDER,METHODS,METHOD_ORDER};
