@@ -13,13 +13,14 @@ const IS_NATIVE=!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform===
 const today=new Date();
 const todayKey=today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate();
 const cur=gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate())); // today's hijri
-let ref=store.get('ref','hijri');                 // 'hijri' | 'greg'
+let ref=store.get('ref','hijri');if(ref!=='hijri'&&ref!=='greg')ref='hijri';   // 'hijri' | 'greg'
 let focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate()); // anchor day (UTC)
 let selKey=null;
 const cleanTxt=v=>String(v==null?'':v).replace(/[<>]/g,''); // user text is shown via innerHTML
-let userEvents=store.get('userEvents',[]).map(u=>Object.assign({},u,{t:cleanTxt(u.t)})); // [{d:'YYYY-M-D', t:'title', c:'colorKey'}]
-let userLeaves=store.get('userLeaves',[]).map(u=>Object.assign({},u,{t:cleanTxt(u.t)})); // [{s:'YYYY-MM-DD', e:'YYYY-MM-DD', t, c}]
-let dayNotes=store.get('dayNotes',{});     // {'YYYY-M-D': 'note text'}
+let userEvents=readUserList('userEvents',validUserEvent).map(u=>Object.assign({},u,{t:cleanTxt(u.t)})); // [{d:'YYYY-M-D', t:'title', c:'colorKey'}]
+let userLeaves=readUserList('userLeaves',validUserLeave).map(u=>Object.assign({},u,{t:cleanTxt(u.t)})); // [{s:'YYYY-MM-DD', e:'YYYY-MM-DD', t, c}]
+let dayNotes=readDayNotes();     // {'YYYY-M-D': 'note text'}
+store.onFail=function(){toast('تعذّر الحفظ: مساحة التخزين ممتلئة أو محجوبة');};
 const MARK_COLORS={v:'#7c4dff',b:'#0a71ba',t:'#43bda7',o:'#d9822b',r:'#c0392b'};
 function mcol(c){return MARK_COLORS[c]||MARK_COLORS.v;}
 function hijriToGreg(hy,hm,hd){return new Date(firstGregOfHijri(hy,hm).getTime()+(hd-1)*86400000);}
@@ -33,10 +34,12 @@ function hijriDayShort(h){return h.d===1?arNum(h.d)+' '+HMONTHS[h.m-1].split(' '
 
 /* ---------- render ---------- */
 const $=id=>document.getElementById(id);
+/* bind only if the element exists: a missing element must never stop the rest of the app from starting */
+function on(id,evt,fn){const el=document.getElementById(id);if(el)el.addEventListener(evt,fn);return el;}
 function gkey(dt){return dt.getUTCFullYear()+'-'+(dt.getUTCMonth()+1)+'-'+dt.getUTCDate();}
 
 let mode='month';
-let yearMode=store.get('yearMode','matrix'); // 'matrix' (shamel) | 'grid'
+let yearMode=store.get('yearMode','matrix');if(['matrix','grid','wheel','stats'].indexOf(yearMode)<0)yearMode='matrix';
 function render(){ renderTodayCard(); if(mode==='year') renderYear(); else renderMonth(); }
 
 /* nearest upcoming event (today or later), scanning up to ~400 days */
@@ -515,7 +518,7 @@ function exportPrayerICS(){
 function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}
   t.textContent=msg;t.className='toast show';clearTimeout(toast._t);toast._t=setTimeout(()=>t.className='toast',1900);}
 
-$('dsAdd').addEventListener('click',()=>{
+on('dsAdd','click',()=>{
   if(!sheetDay)return;const {h,dt}=sheetDay;const evs=eventsFor(h,dt);
   const hijriLabel=arNum(h.d)+' '+HMONTHS[h.m-1]+' '+arNum(h.y)+' هـ';
   const gregLabel=dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+' م';
@@ -573,7 +576,7 @@ function drawShareImage(h,dt){
   ctx.fillText('ecowatcher.github.io/Hijri_cal',cx,H-70);
   return cv;
 }
-$('dsShare').addEventListener('click',async ()=>{
+on('dsShare','click',async ()=>{
   if(!sheetDay)return;const {h,dt}=sheetDay;
   let cv;try{cv=drawShareImage(h,dt);}catch(e){toast('تعذّر إنشاء الصورة');return;}
   cv.toBlob(async(blob)=>{
@@ -600,20 +603,21 @@ $('dsAddEvBtn').addEventListener('click',()=>{const r=$('dsAddRow');const show=r
   r.style.display=show?'flex':'none';
   $('dsMarkColors').style.display=show?'flex':'none';
   if(show){markColorSel='v';renderMarkColors();$('dsEvTitle').focus();}});
-$('dsEvSave').addEventListener('click',()=>{
+on('dsEvSave','click',()=>{
   if(!sheetDay)return;const t=cleanTxt($('dsEvTitle').value.trim());if(!t){$('dsEvTitle').focus();return;}
-  userEvents.push({d:gkey(sheetDay.dt),t,c:markColorSel});store.set('userEvents',userEvents);
+  userEvents.push({d:gkey(sheetDay.dt),t,c:markColorSel});
+  if(!saveUserList('userEvents',userEvents)){userEvents.pop();return;}   // not saved: don't pretend it was
   openDay(sheetDay.h,sheetDay.dt,eventsFor(sheetDay.h,sheetDay.dt));
   render();toast('أُضيفت المناسبة');
 });
 /* daily note auto-save (debounced) */
 let noteTimer=null;
-$('dsNote').addEventListener('input',()=>{
+on('dsNote','input',()=>{
   if(!sheetDay)return;const k=gkey(sheetDay.dt);const v=$('dsNote').value;
   clearTimeout(noteTimer);
   noteTimer=setTimeout(()=>{
     if(v.trim()){dayNotes[k]=v;}else{delete dayNotes[k];}
-    store.set('dayNotes',dayNotes);render();
+    saveDayNotes(dayNotes);render();
   },450);
 });
 
@@ -628,13 +632,14 @@ function renderMyEvents(){
       '<div class="meta" style="flex:1"><div class="t">'+u.t+'</div><div class="s">'+arNum(h.d)+' '+HMONTHS[h.m-1]+' '+arNum(h.y)+' هـ · '+WDAYS[dt.getUTCDay()]+'</div></div>'+
       '<button class="del" aria-label="حذف">✕</button>';
     row.querySelector('.del').addEventListener('click',()=>{
-      userEvents=userEvents.filter(x=>!(x.d===u.d&&x.t===u.t));store.set('userEvents',userEvents);
+      const before=userEvents;userEvents=userEvents.filter(x=>!(x.d===u.d&&x.t===u.t));
+      if(!saveUserList('userEvents',userEvents)){userEvents=before;return;}
       renderMyEvents();render();});
     el.appendChild(row);
   });
 }
-$('rowMyEv').addEventListener('click',()=>{closeSheets();renderMyEvents();openSheet('myEvSheet');});
-$('myEvClose').addEventListener('click',closeSheets);
+on('rowMyEv','click',()=>{closeSheets();renderMyEvents();openSheet('myEvSheet');});
+on('myEvClose','click',closeSheets);
 
 /* ---------- my leaves (date ranges) ---------- */
 let lfColor='g';
@@ -648,12 +653,13 @@ function openLeaveForm(startIso){
   $('lfTitle').value='';$('lfStart').value=s;$('lfEnd').value=s;lfColor='g';renderLfColors();
   closeSheets();openSheet('leaveFormSheet');setTimeout(()=>$('lfTitle').focus(),60);
 }
-$('lfCancel').addEventListener('click',closeSheets);
-$('lfSave').addEventListener('click',()=>{
+on('lfCancel','click',closeSheets);
+on('lfSave','click',()=>{
   const t=cleanTxt($('lfTitle').value.trim())||'إجازة';let s=$('lfStart').value,e=$('lfEnd').value;
   if(!s||!e){toast('حدّد تاريخ البداية والنهاية');return;}
   if(s>e){const tmp=s;s=e;e=tmp;}
-  userLeaves.push({s,e,t,c:lfColor});store.set('userLeaves',userLeaves);
+  userLeaves.push({s,e,t,c:lfColor});
+  if(!saveUserList('userLeaves',userLeaves)){userLeaves.pop();return;}
   closeSheets();render();toast('أُضيفت الإجازة');
 });
 function renderMyLeaves(){
@@ -669,15 +675,16 @@ function renderMyLeaves(){
       '<div class="meta" style="flex:1"><div class="t">'+L.t+'</div><div class="s">'+sdt.getUTCDate()+' '+GMONTHS[sdt.getUTCMonth()].slice(0,3)+' – '+edt.getUTCDate()+' '+GMONTHS[edt.getUTCMonth()].slice(0,3)+' '+edt.getUTCFullYear()+' · '+arNum(sh.d)+' '+HMONTHS[sh.m-1].split(' ')[0]+' – '+arNum(eh.d)+' '+HMONTHS[eh.m-1].split(' ')[0]+' هـ</div></div>'+
       '<button class="del" aria-label="حذف">✕</button>';
     row.querySelector('.del').addEventListener('click',()=>{
-      userLeaves=userLeaves.filter(x=>!(x.s===L.s&&x.e===L.e&&x.t===L.t));store.set('userLeaves',userLeaves);
+      const before=userLeaves;userLeaves=userLeaves.filter(x=>!(x.s===L.s&&x.e===L.e&&x.t===L.t));
+      if(!saveUserList('userLeaves',userLeaves)){userLeaves=before;return;}
       renderMyLeaves();render();});
     el.appendChild(row);
   });
 }
-$('rowMyLeaves').addEventListener('click',()=>{closeSheets();renderMyLeaves();openSheet('myLeaveSheet');});
-$('myLeaveClose').addEventListener('click',closeSheets);
-$('leaveAddBtn').addEventListener('click',()=>openLeaveForm(null));
-$('dsAddLeaveBtn').addEventListener('click',()=>{if(sheetDay)openLeaveForm(isoKey(sheetDay.dt));});
+on('rowMyLeaves','click',()=>{closeSheets();renderMyLeaves();openSheet('myLeaveSheet');});
+on('myLeaveClose','click',closeSheets);
+on('leaveAddBtn','click',()=>openLeaveForm(null));
+on('dsAddLeaveBtn','click',()=>{if(sheetDay)openLeaveForm(isoKey(sheetDay.dt));});
 
 /* export displayed year as ICS */
 function exportYearICS(){
@@ -700,7 +707,7 @@ function exportYearICS(){
   shareOrDownloadICS('hijri-'+label+'.ics',buildICS(evlist))
     .then(ok=>{if(ok)toast('تم تجهيز '+evlist.length+' مناسبة');});
 }
-$('rowExport').addEventListener('click',exportYearICS);
+on('rowExport','click',exportYearICS);
 
 /* ---------- date converter / calculator ---------- */
 function fillConvMonths(){const s=$('convHM');if(s.options.length)return;
@@ -732,12 +739,12 @@ function openConverter(){closeSheets();fillConvMonths();
   $('convG').value=isoKey(t);$('convHY').value=cur.y;$('convHM').value=cur.m;$('convHD').value=cur.d;
   $('convD1').value=isoKey(t);$('convD2').value=isoKey(t);
   convFromGreg();convFromHijri();convDiff();openSheet('convSheet');}
-$('rowConvert').addEventListener('click',openConverter);
+on('rowConvert','click',openConverter);
 (function(){var b=document.getElementById('btnConvert');if(b)b.addEventListener('click',openConverter);})();
-$('convClose').addEventListener('click',closeSheets);
-$('convG').addEventListener('change',convFromGreg);
-['convHY','convHM','convHD'].forEach(id=>$(id).addEventListener('input',convFromHijri));
-['convD1','convD2'].forEach(id=>$(id).addEventListener('change',convDiff));
+on('convClose','click',closeSheets);
+on('convG','change',convFromGreg);
+['convHY','convHM','convHD'].forEach(id=>on(id,'input',convFromHijri));
+['convD1','convD2'].forEach(id=>on(id,'change',convDiff));
 $('convSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
   $('convSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   const c=b.dataset.c;$('paneConv').classList.toggle('on',c==='conv');$('paneDiff').classList.toggle('on',c==='diff');}));
@@ -997,7 +1004,7 @@ bind('optFest','fest');bind('optPay','pay');bind('optNat','nat');bind('optGreg',
 (function(){var sd=$('optSalaryDay');if(sd){sd.value=S.salaryDay;sd.addEventListener('change',function(){var v=parseInt(sd.value,10);if(isNaN(v))v=25;v=Math.min(28,Math.max(1,v));sd.value=v;S.salaryDay=v;store.set('salaryDay',v);render();});}})();
 (function(){var r=$('optReminder');if(r){r.value=S.reminder;r.addEventListener('change',function(){S.reminder=r.value;store.set('reminder',r.value);});}})();
 
-render();
+try{render();}catch(e){if(window.__showRecovery)window.__showRecovery(e);}   // a failed first render shows the recovery card, and the rest still starts
 if(cur.y===gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate())).y)selKey=null;
 /* ---------- Ramadan mode: suhoor / iftar countdown in the today card ---------- */
 function ramadanLine(){
@@ -1111,3 +1118,6 @@ const APP_VERSION='4.11';
   setInterval(tick,60000);
   document.addEventListener('visibilitychange',tick);
 })();
+/* app.js finished starting: later errors are logged by the browser, not shown as the recovery card */
+window.__bootOK=true;
+if(!window.__bootFailed){try{sessionStorage.removeItem('recoverTries');}catch(e){}}
