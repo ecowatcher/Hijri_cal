@@ -1192,7 +1192,7 @@ const APP_VERSION='5.0';
     const t=document.createElement('div');t.className='upd-t';t.textContent='تحديث جديد متوفر · الإصدار '+arNum(String(j.version));
     if(j.notes){const sm=document.createElement('small');sm.textContent=String(j.notes);t.appendChild(sm);}
     const go=document.createElement('button');go.className='upd-go';go.textContent='تحديث الآن';
-    const x=document.createElement('button');x.className='upd-x';x.setAttribute('aria-label','لاحقًا');x.textContent='✕';
+    const x=document.createElement('button');x.className='upd-x';x.setAttribute('aria-label','لاحقًا');const xi=ic('close',{size:22});if(xi)x.innerHTML=xi;else x.textContent='✕';
     go.addEventListener('click',async()=>{go.disabled=true;go.textContent='جاري التحديث…';
       try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update();}catch(e){}
       try{await fetch('./',{cache:'reload'});await fetch('./index.html',{cache:'reload'});}catch(e){}
