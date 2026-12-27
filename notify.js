@@ -230,6 +230,7 @@
       updBar = el('div'); updBar.className = 'upd-bar'; updBar.setAttribute('role', 'status');
       var t = el('div'); t.className = 'upd-t'; t.textContent = 'تحديث جديد للتطبيق · الإصدار ' + arDigits(ver);
       var go = el('button'); go.className = 'upd-go'; go.textContent = 'تحديث الآن';
+      go.setAttribute('aria-live', 'off');               // the bar is a status region: say it once, not every progress percent
       var x = el('button'); x.className = 'upd-x'; x.setAttribute('aria-label', 'لاحقًا'); var xi = tqi('close'); if (xi) x.innerHTML = xi; else x.textContent = '✕';
       var state = 'idle', timer = null;          // idle → busy → ready | browser
       x.addEventListener('click', function () {
