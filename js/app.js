@@ -686,6 +686,7 @@ function convFromHijri(){const y=parseInt($('convHY').value,10),m=parseInt($('co
   const out=$('convHOut');
   if(!y||!m||!d){out.className='conv-out empty';out.textContent='أدخل تاريخًا هجريًا';return;}
   if(d<1||d>30){out.className='conv-out empty';out.textContent='اليوم بين ١ و ٣٠';return;}
+  if(y<1300||y>1600){out.className='conv-out empty';out.textContent='السنة بين ١٣٠٠ و ١٦٠٠ هـ';return;}   // the Umm al-Qura table's range
   const dt=hijriToGreg(y,m,d);const chk=gregToHijri(dt);
   if(chk.y!==y||chk.m!==m||chk.d!==d){out.className='conv-out empty';out.textContent='تاريخ غير موجود في هذا الشهر';return;}
   out.className='conv-out';out.textContent=WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+' م';}
