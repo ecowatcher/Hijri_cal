@@ -93,16 +93,15 @@
 
 <section class="screen" id="scrQibla" data-tab="qibla">
   <header><h1 class="bigtitle">اتجاه القبلة</h1></header>
-  <div class="group qb-card">
-  <div class="qb-wrap">
-    <div class="qb-dial" id="qbDial">
-      <span class="qb-n">ش</span><span class="qb-e">شر</span><span class="qb-s">ج</span><span class="qb-w">غ</span>
-      <div class="qb-needle" id="qbNeedle"><span class="qb-kaaba"><i data-icon="kaaba"></i></span></div>
+  <div class="qb-card">
+    <div class="qb-compass" id="qbCompass">
+      <span class="qb-index" aria-hidden="true"></span>
+      <div class="qb-clip"><div class="qb-dial" id="qbDial"><svg id="qbSvg" viewBox="-170 -170 340 340" aria-hidden="true" focusable="false"></svg></div></div>
     </div>
-  </div>
-  <div class="qb-deg" id="qbDeg">—</div>
-  <div class="qb-hint" id="qbHint">ضع الجوال مسطّحًا وأدِر جسمك حتى يصير السهم للأعلى.</div>
-    <button class="btn ghost" id="qbStart" style="width:100%;margin-top:10px;">تشغيل البوصلة</button>
+    <div class="qb-deg" id="qbDeg" role="status" aria-live="polite">—</div>
+    <div class="qb-meta" id="qbMeta"></div>
+    <div class="qb-hint" id="qbHint"></div>
+    <button class="btn ghost" id="qbStart" hidden>تشغيل البوصلة</button>
   </div>
 </section>
 

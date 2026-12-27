@@ -1106,34 +1106,77 @@ function ramadanLine(){
   return '';
 }
 
-/* ---------- Qibla compass ---------- */
+/* ---------- Qibla compass ----------
+   Sensor events only store the raw heading; one requestAnimationFrame loop smooths it on a continuous
+   (unwrapped) angle so 359°→1° never spins the dial the long way, and text is written only when it changes. */
 let qbHeading=null,qbListening=false;
+const QB={bearing:0,dist:0,built:false,raw:null,disp:null,raf:0,aligned:false,txt:{},noSensorT:0};
+function qbSet(id,v){if(QB.txt[id]===v)return;QB.txt[id]=v;const el=$(id);if(el)el.textContent=v;}
+function qbBuild(){
+  if(QB.built)return;const svg=$('qbSvg');if(!svg)return;
+  let s='<circle class="qb-ring" r="150"/>';
+  for(let i=0;i<72;i++){const maj=i%6===0,a=i*5*Math.PI/180,r1=146,r0=maj?130:138;
+    s+='<line class="qb-tick'+(maj?' maj':'')+'" x1="'+(r0*Math.sin(a)).toFixed(1)+'" y1="'+(-r0*Math.cos(a)).toFixed(1)+'" x2="'+(r1*Math.sin(a)).toFixed(1)+'" y2="'+(-r1*Math.cos(a)).toFixed(1)+'"/>';}
+  [['ش',0,' n'],['شر',90,''],['ج',180,''],['غ',270,'']].forEach(l=>{const a=l[1]*Math.PI/180,r=112;
+    s+='<text class="qb-let'+l[2]+'" x="'+(r*Math.sin(a)).toFixed(1)+'" y="'+(-r*Math.cos(a)).toFixed(1)+'">'+l[0]+'</text>';});
+  s+='<g id="qbNeedle" class="qb-needle"><line class="qb-needle-line" x1="0" y1="-12" x2="0" y2="-128"/>'+
+     '<g transform="translate(0 -150)"><circle class="qb-kaaba-bg" r="19"/><g transform="translate(-12 -12)">'+ic('kaaba',{size:24})+'</g></g></g>'+
+     '<circle class="qb-hub" r="9"/>';
+  svg.innerHTML=s;QB.built=true;
+}
+/* bearing and distance once per visit (the city can change between visits) */
 function qbRender(){
-  const c=prayCoords();const b=qiblaBearing(c.lat,c.lng);
-  const dial=$('qbDial'),nd=$('qbNeedle');if(!dial||!nd)return;
-  nd.style.transform='rotate('+b+'deg)';
-  dial.style.transform=qbHeading==null?'':'rotate('+(-qbHeading)+'deg)';
-  let txt=arNum(Math.round(b))+'° من الشمال · '+arNum(Math.round(kaabaDistanceKm(c.lat,c.lng)).toLocaleString('en-US'))+' كم إلى الكعبة';
-  if(qbHeading!=null){const diff=((b-qbHeading+540)%360)-180;if(Math.abs(diff)<5)txt='✓ أنت متّجه للقبلة';}
-  $('qbDeg').textContent=txt;
+  qbBuild();
+  const c=prayCoords();QB.bearing=qiblaBearing(c.lat,c.lng);QB.dist=kaabaDistanceKm(c.lat,c.lng);
+  const nd=$('qbNeedle');if(nd)nd.setAttribute('transform','rotate('+QB.bearing.toFixed(1)+')');
+  QB.raw=null;QB.disp=null;QB.aligned=false;
+  const dial=$('qbDial');if(dial)dial.style.transform='';
+  const cmp=$('qbCompass');if(cmp)cmp.classList.remove('aligned','live');
+  qbSet('qbDeg',arNum(Math.round(QB.bearing))+'° من الشمال');
+  qbSet('qbMeta',arNum(Math.round(QB.dist).toLocaleString('en-US'))+' كم إلى مكة المكرمة · '+c.n);
+  qbSet('qbHint','وجّه أعلى الجوال نحو الشمال، والكعبة على الحلقة تدلّك على القبلة.');
+}
+function qbFrame(){
+  QB.raf=0;if(!qbListening||QB.raw==null)return;
+  if(QB.disp==null)QB.disp=QB.raw;
+  const d=((QB.raw-QB.disp)%360+540)%360-180;               // shortest way round
+  QB.disp+=Math.abs(d)<.2?d:d*.22;                           // low-pass on the unwrapped angle
+  qbHeading=((QB.disp%360)+360)%360;
+  const dial=$('qbDial');if(dial)dial.style.transform='rotate('+(-QB.disp).toFixed(2)+'deg)';
+  const diff=((QB.bearing-qbHeading)%360+540)%360-180;      // + means turn right
+  const ad=Math.abs(diff);
+  const al=QB.aligned?ad<7:ad<4.5;                           // a little hysteresis, no flicker at the edge
+  if(al!==QB.aligned){QB.aligned=al;const cmp=$('qbCompass');if(cmp)cmp.classList.toggle('aligned',al);
+    if(al&&navigator.vibrate){try{navigator.vibrate(20);}catch(e){}}}
+  qbSet('qbDeg',al?'أنت باتجاه القبلة':((diff>0?'أدر يمينًا ':'أدر يسارًا ')+arNum(Math.round(ad))+'°'));
+  qbSet('qbHint',al?'ثبّت الجوال، الكعبة أمامك الآن.':'ضع الجوال مسطّحًا وأدر جسمك حتى تصل الكعبة إلى المؤشر في الأعلى.');
+  if(Math.abs(d)>.2)QB.raf=requestAnimationFrame(qbFrame);
 }
 function qbOnOrient(e){
   let hd=null;
   if(typeof e.webkitCompassHeading==='number')hd=e.webkitCompassHeading;
   else if(e.absolute&&typeof e.alpha==='number')hd=(360-e.alpha)%360;
   if(hd==null)return;
-  qbHeading=hd;qbRender();
+  if(QB.raw==null){const cmp=$('qbCompass');if(cmp)cmp.classList.add('live');const b=$('qbStart');if(b)b.hidden=true;}
+  QB.raw=hd;if(!QB.raf)QB.raf=requestAnimationFrame(qbFrame);
 }
 async function qbStart(){
-  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){$('qbHint').textContent='ما سمحت بالبوصلة. السهم يوضح الاتجاه من الشمال.';return;}}}catch(e){}
+  const btn=$('qbStart');
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    const r=await DeviceOrientationEvent.requestPermission();
+    if(r!=='granted'){qbSet('qbHint','ما سمحت بالبوصلة. الكعبة على الحلقة توضح الاتجاه من الشمال.');if(btn)btn.hidden=false;return;}}}
+  catch(e){if(btn)btn.hidden=false;}
   if(qbListening)return;qbListening=true;
   if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',qbOnOrient);
   else window.addEventListener('deviceorientation',qbOnOrient);
-  setTimeout(()=>{if(qbHeading==null)$('qbHint').textContent='جوالك ما يعطي اتجاه البوصلة هنا. وجّه أعلى الشاشة للشمال، والسهم يوضح القبلة.';},2500);
+  clearTimeout(QB.noSensorT);
+  QB.noSensorT=setTimeout(()=>{if(qbListening&&QB.raw==null)qbSet('qbHint','جوالك ما يعطي اتجاه البوصلة هنا. وجّه أعلى الشاشة للشمال، والكعبة على الحلقة توضح القبلة.');},2500);
 }
-function qbStop(){if(!qbListening)return;qbListening=false;window.removeEventListener('deviceorientationabsolute',qbOnOrient);window.removeEventListener('deviceorientation',qbOnOrient);qbHeading=null;}
+function qbStop(){clearTimeout(QB.noSensorT);if(QB.raf){cancelAnimationFrame(QB.raf);QB.raf=0;}
+  if(!qbListening)return;qbListening=false;window.removeEventListener('deviceorientationabsolute',qbOnOrient);window.removeEventListener('deviceorientation',qbOnOrient);qbHeading=null;}
 function openQibla(){closeSheets();showTab('qibla');}
-(function(){const d=$('qbDone');if(d)d.addEventListener('click',()=>{qbStop();closeSheets();});const s=$('qbStart');if(s)s.addEventListener('click',qbStart);})();
+(function(){const d=$('qbDone');if(d)d.addEventListener('click',()=>{qbStop();closeSheets();});
+  const s=$('qbStart');if(s){s.hidden=!(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function');s.addEventListener('click',qbStart);}})();
 
 /* ---------- update prompt ----------
    On launch, when the app comes back to the foreground, and every 30 minutes, read version.json from the site.

@@ -534,18 +534,29 @@ button{color:inherit;}
 /* ============================================================
    Qibla
    ============================================================ */
-.qb-card{padding:16px;}
-.qb-wrap{display:flex;justify-content:center;padding:14px 0 6px;}
-.qb-dial{position:relative;width:min(280px,72vw);height:min(280px,72vw);border-radius:50%;border:2px solid var(--line);background:var(--surface2);transition:transform .15s linear;}
-.qb-dial span{position:absolute;font-size:16px;font-weight:700;color:var(--ink2);}
-.qb-n{top:8px;left:50%;transform:translateX(-50%);color:var(--gold-ink)!important;}
-.qb-s{bottom:8px;left:50%;transform:translateX(-50%);}
-.qb-e{right:10px;top:50%;transform:translateY(-50%);} .qb-w{left:12px;top:50%;transform:translateY(-50%);}
-.qb-needle{position:absolute;left:50%;top:50%;width:4px;height:calc(min(280px,72vw) / 2 - 16px);margin-left:-2px;margin-top:calc(16px - min(280px,72vw) / 2);background:var(--accent);border-radius:4px;transform-origin:50% 100%;}
-.qb-needle .qb-kaaba{position:absolute;top:-32px;left:50%;transform:translateX(-50%);color:var(--gold-ink);}
-.qb-needle .qb-kaaba .tqi{width:28px;height:28px;}
-.qb-deg{text-align:center;font-size:22px;font-weight:700;margin-top:6px;}
-.qb-hint{text-align:center;font-size:15px;line-height:1.6;color:var(--ink2);margin:6px 8px 4px;}
+.qb-card{margin-top:8px;padding:28px 16px 18px;background:var(--surface);border:1px solid var(--card-border);border-radius:var(--r-card);box-shadow:var(--shadow);}
+.qb-compass{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto;}
+.qb-clip{position:absolute;inset:0;border-radius:50%;overflow:hidden;}
+.qb-dial{position:absolute;inset:0;will-change:transform;}
+.qb-dial svg{display:block;width:100%;height:100%;overflow:visible;}
+.qb-index{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:0;height:0;z-index:2;
+  border-left:10px solid transparent;border-right:10px solid transparent;border-top:15px solid var(--accent);transition:border-color var(--dur-2) var(--ease);}
+.qb-ring{fill:var(--surface2);stroke:var(--line);stroke-width:2;transition:stroke var(--dur-2) var(--ease),stroke-width var(--dur-2) var(--ease);}
+.qb-tick{stroke:var(--ink3);stroke-width:1.3;stroke-linecap:round;}
+.qb-tick.maj{stroke:var(--ink2);stroke-width:2.4;}
+.qb-let{fill:var(--ink2);font-family:var(--ff);font-size:19px;font-weight:700;text-anchor:middle;dominant-baseline:central;}
+.qb-let.n{fill:var(--accent-ink);}
+.qb-needle-line{stroke:var(--gold);stroke-width:3.5;stroke-linecap:round;}
+.qb-kaaba-bg{fill:var(--gold);}
+.qb-needle .tqi{color:var(--on-solid);}
+.qb-hub{fill:var(--surface);stroke:var(--ctl-border);stroke-width:2;}
+.qb-compass.aligned .qb-ring{stroke:var(--gold);stroke-width:5;}
+.qb-compass.aligned .qb-index{border-top-color:var(--gold);}
+.qb-deg{margin-top:20px;text-align:center;font-size:24px;font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums;}
+.qb-compass.aligned ~ .qb-deg{color:var(--gold-ink);}
+.qb-meta{margin-top:2px;text-align:center;font-size:14px;line-height:1.6;color:var(--ink2);}
+.qb-hint{margin:12px 8px 0;text-align:center;font-size:15px;line-height:1.7;color:var(--ink2);}
+#qbStart{width:100%;margin-top:14px;}
 
 /* ============================================================
    Larger screens and landscape
