@@ -438,10 +438,7 @@ function openDay(h,dt,evs){
   $('dsNote').value=dayNotes[gkey(dt)]||'';
   openSheet('daySheet');
 }
-/* ---------- ICS export ---------- */
-function pad2(n){return String(n).padStart(2,'0');}
-function icsDate(dt){return dt.getUTCFullYear()+pad2(dt.getUTCMonth()+1)+pad2(dt.getUTCDate());}
-function icsEsc(t){return String(t).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');}
+/* ---------- ICS export (the iCalendar builders are in core.js) ---------- */
 function remTrigger(){ // VALARM TRIGGER relative to all-day DTSTART (midnight)
   switch(S.reminder){
     case 'morning':return 'PT8H';      // 8:00 AM on the day
@@ -451,17 +448,7 @@ function remTrigger(){ // VALARM TRIGGER relative to all-day DTSTART (midnight)
     default:return null;               // 'none'
   }
 }
-function buildICS(events){
-  let s='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//HijriCal//AR//\r\nCALSCALE:GREGORIAN\r\n';
-  const trig=remTrigger();
-  events.forEach((e,i)=>{const d=icsDate(e.greg);
-    const endBase=e.end?e.end:e.greg;const nx=new Date(endBase.getTime()+86400000);
-    const alarm=trig?('BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:'+icsEsc(e.summary)+'\r\nTRIGGER:'+trig+'\r\nEND:VALARM\r\n'):'';
-    s+='BEGIN:VEVENT\r\nUID:'+d+'-'+i+'@hijrical\r\nDTSTART;VALUE=DATE:'+d+'\r\nDTEND;VALUE=DATE:'+icsDate(nx)+
-      '\r\nSUMMARY:'+icsEsc(e.summary)+'\r\n'+(e.desc?'DESCRIPTION:'+icsEsc(e.desc)+'\r\n':'')+
-      alarm+'TRANSP:TRANSPARENT\r\nEND:VEVENT\r\n';});
-  return s+'END:VCALENDAR\r\n';
-}
+function buildICS(events){return icsCalendar(events,{trigger:remTrigger(),nowMs:Date.now()});}
 function downloadICS(name,text){
   try{const blob=new Blob([text],{type:'text/calendar;charset=utf-8'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
@@ -477,37 +464,8 @@ async function shareOrDownloadICS(name,text){
   downloadICS(name,text);return true;
 }
 
-/* ----- prayer-times export (timed events with alarms; Friday-aware) ----- */
-function icsLocal(dt,hoursDec){ // floating local YYYYMMDDTHHMMSS from a UTC-midnight day + decimal hours
-  let sec=Math.round(hoursDec*3600);sec=((sec%86400)+86400)%86400;
-  const H=Math.floor(sec/3600),M=Math.floor((sec%3600)/60),Se=sec%60;
-  return dt.getUTCFullYear()+pad2(dt.getUTCMonth()+1)+pad2(dt.getUTCDate())+'T'+pad2(H)+pad2(M)+pad2(Se);
-}
-function prayerVEVENT(dt,hStart,summary,idx){
-  const start=icsLocal(dt,hStart),end=icsLocal(dt,hStart+5/60);
-  return 'BEGIN:VEVENT\r\nUID:'+icsDate(dt)+'-'+idx+'-pr@hijrical\r\nDTSTART:'+start+'\r\nDTEND:'+end+
-    '\r\nSUMMARY:'+icsEsc(summary)+'\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:'+icsEsc(summary)+
-    '\r\nTRIGGER:PT0S\r\nEND:VALARM\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\n';
-}
-function buildPrayerICS(startDt,days){
-  let s='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//HijriCal//Prayer//AR//\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:أوقات الصلاة\r\n';
-  const off=(S.firstAdhanMin||30)/60;
-  for(let i=0;i<days;i++){
-    const dt=new Date(startDt.getTime()+i*86400000);
-    const h=gregToHijri(dt);const t=prayerTimesFor(h,dt);let idx=0;
-    s+=prayerVEVENT(dt,t.fajr,'الفجر',idx++);
-    if(dt.getUTCDay()===5){ // Friday: first adhan + khutbah (instead of Dhuhr)
-      s+=prayerVEVENT(dt,t.dhuhr-off,'الأذان الأول · الجمعة',idx++);
-      s+=prayerVEVENT(dt,t.dhuhr,'الجمعة · الخطبة',idx++);
-    } else {
-      s+=prayerVEVENT(dt,t.dhuhr,'الظهر',idx++);
-    }
-    s+=prayerVEVENT(dt,t.asr,'العصر',idx++);
-    s+=prayerVEVENT(dt,t.maghrib,'المغرب',idx++);
-    s+=prayerVEVENT(dt,t.isha,'العشاء',idx++);
-  }
-  return s+'END:VCALENDAR\r\n';
-}
+/* prayer-times export: timed events in UTC with alarms, Friday-aware */
+function buildPrayerICS(startDt,days){return icsPrayerCalendar(S,startDt,days,Date.now());}
 function exportPrayerICS(){
   if(!S.prOn){toast('فعّل أوقات الصلاة أولًا');return;}
   const start=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());

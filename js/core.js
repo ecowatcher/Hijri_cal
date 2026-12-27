@@ -199,3 +199,49 @@ function buildAdhanPlan(s,nowMs,opts){
     seen.add(n.id);}
   return plan;
 }
+
+/* ---------- iCalendar export (RFC 5545): CRLF, DTSTAMP, lines folded at 75 octets, stable UIDs ---------- */
+function icsPad(n){return String(n).padStart(2,'0');}
+function icsDate(dt){return dt.getUTCFullYear()+icsPad(dt.getUTCMonth()+1)+icsPad(dt.getUTCDate());}
+function icsUTC(ms){const d=new Date(ms);return icsDate(d)+'T'+icsPad(d.getUTCHours())+icsPad(d.getUTCMinutes())+icsPad(d.getUTCSeconds())+'Z';}
+function icsEsc(t){return String(t).replace(/[\\;,]/g,m=>'\\'+m).replace(/\r\n|\r|\n/g,'\\n');}
+function icsHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36);}
+function icsFold(line){                        // ≤75 octets per line; never splits a UTF-8 character
+  let out='',len=0;
+  for(const ch of line){const cp=ch.codePointAt(0),b=cp<0x80?1:cp<0x800?2:cp<0x10000?3:4;
+    if(len+b>75){out+='\r\n ';len=1;}
+    out+=ch;len+=b;}
+  return out;
+}
+function icsJoin(lines){return lines.map(icsFold).join('\r\n')+'\r\n';}
+/* all-day events: [{greg:Date(UTC day), end?:Date(UTC day, inclusive), summary, desc?}]; opts {trigger, nowMs} */
+function icsCalendar(events,opts){
+  opts=opts||{};const stamp=icsUTC(opts.nowMs||Date.now()),trig=opts.trigger||null,used={};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Taqweemi//AR//','CALSCALE:GREGORIAN'];
+  events.forEach(e=>{const d=icsDate(e.greg),nx=new Date((e.end||e.greg).getTime()+86400000);
+    let uid=d+'-'+icsHash(String(e.summary)+'|'+(e.end?icsDate(e.end):''));     // same event → same UID on every export
+    used[uid]=(used[uid]||0)+1;if(used[uid]>1)uid+='-'+used[uid];
+    L.push('BEGIN:VEVENT','UID:'+uid+'@hijrical','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+icsDate(nx),'SUMMARY:'+icsEsc(e.summary));
+    if(e.desc)L.push('DESCRIPTION:'+icsEsc(e.desc));
+    if(trig)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.summary),'TRIGGER:'+trig,'END:VALARM');
+    L.push('TRANSP:TRANSPARENT','END:VEVENT');});
+  L.push('END:VCALENDAR');
+  return icsJoin(L);
+}
+/* prayer times as timed events in UTC (…Z), the same instants the adhan alarms use, so they are right in any phone time zone */
+function icsPrayerCalendar(s,startDt,days,nowMs){
+  const stamp=icsUTC(nowMs||Date.now()),off=(s.firstAdhanMin||30)/60;
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Taqweemi//Prayer//AR//','CALSCALE:GREGORIAN','X-WR-CALNAME:'+icsEsc('أوقات الصلاة')];
+  for(let i=0;i<days;i++){
+    const dt=new Date(startDt.getTime()+i*86400000),tz=tzOf(s,dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate());
+    const t=prayerTimesOf(s,gregToHijri(dt),dt),rows=[[t.fajr,'الفجر']];
+    if(dt.getUTCDay()===5)rows.push([t.dhuhr-off,'الأذان الأول · الجمعة'],[t.dhuhr,'الجمعة · الخطبة']);   // Friday: first adhan + khutbah
+    else rows.push([t.dhuhr,'الظهر']);
+    rows.push([t.asr,'العصر'],[t.maghrib,'المغرب'],[t.isha,'العشاء']);
+    rows.forEach((r,idx)=>{const at=adhanInstant(dt,r[0],tz).getTime();if(!isFinite(at))return;
+      L.push('BEGIN:VEVENT','UID:'+icsDate(dt)+'-'+idx+'-pr@hijrical','DTSTAMP:'+stamp,'DTSTART:'+icsUTC(at),'DTEND:'+icsUTC(at+5*60000),
+        'SUMMARY:'+icsEsc(r[1]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(r[1]),'TRIGGER:PT0S','END:VALARM','TRANSP:TRANSPARENT','END:VEVENT');});
+  }
+  L.push('END:VCALENDAR');
+  return icsJoin(L);
+}
