@@ -449,19 +449,46 @@ function remTrigger(){ // VALARM TRIGGER relative to all-day DTSTART (midnight)
   }
 }
 function buildICS(events){return icsCalendar(events,{trigger:remTrigger(),nowMs:Date.now()});}
-function downloadICS(name,text){
-  try{const blob=new Blob([text],{type:'text/calendar;charset=utf-8'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
-    document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},500);
-  }catch(e){toast('تعذّر التصدير');}
+/* ---------- export a file ----------
+   1) inside the APK (5.0+): write it to the app cache with Capacitor Filesystem and open the native share sheet;
+   2) Web Share with files, where the browser supports it; 3) a download link.
+   Returns 'shared' | 'downloaded' | 'cancelled' | 'failed' | 'unsure' (an APK without the share plugins, where
+   a download link may silently do nothing). The user closing a share sheet is 'cancelled', never an error. */
+function isShareCancel(e){return !!e&&(e.name==='AbortError'||/cancel/i.test(String(e.message||e.errorMessage||e)));}
+function downloadBlob(name,blob){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},1500);
 }
-async function shareOrDownloadICS(name,text){
-  let file=null;try{file=new File([text],name,{type:'text/calendar'});}catch(e){}
-  if(file && navigator.canShare && navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:'مناسبات التقويم'});return true;}
-    catch(e){if(e&&e.name==='AbortError')return false;}
+// payload: a string (text file) or a canvas (PNG)
+async function exportFile(name,mime,payload,title){
+  const isCanvas=typeof payload!=='string';
+  const P=window.Capacitor&&window.Capacitor.Plugins;
+  if(IS_NATIVE&&P&&P.Filesystem&&P.Share){
+    try{
+      const opts={path:'taqweemi-'+name,directory:'CACHE',data:isCanvas?payload.toDataURL(mime).split(',')[1]:payload};
+      if(!isCanvas)opts.encoding='utf8';
+      const r=await P.Filesystem.writeFile(opts);
+      await P.Share.share({title,files:[r.uri]});        // always the cache file Filesystem returned
+      return 'shared';
+    }catch(e){return isShareCancel(e)?'cancelled':'failed';}
   }
-  downloadICS(name,text);return true;
+  let blob;
+  try{blob=isCanvas?await new Promise(res=>payload.toBlob(res,mime)):new Blob([payload],{type:mime+';charset=utf-8'});}catch(e){blob=null;}
+  if(!blob)return 'failed';
+  let file=null;try{file=new File([blob],name,{type:mime});}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title});return 'shared';}
+    catch(e){if(isShareCancel(e))return 'cancelled';}         // any other error: try the download link
+  }
+  try{downloadBlob(name,blob);}catch(e){return 'failed';}
+  return IS_NATIVE?'unsure':'downloaded';
+}
+// true when the file reached a share sheet or a download, so the caller can say so; failures toast here
+async function shareOrDownloadICS(name,text){
+  const r=await exportFile(name,'text/calendar',text,'مناسبات التقويم');
+  if(r==='failed')toast('تعذّر التصدير');
+  else if(r==='unsure')toast('إن لم يُحفظ الملف، حدّث التطبيق لآخر إصدار');
+  return r==='shared'||r==='downloaded';
 }
 
 /* prayer-times export: timed events in UTC with alarms, Friday-aware */
@@ -537,18 +564,10 @@ function drawShareImage(h,dt){
 on('dsShare','click',async ()=>{
   if(!sheetDay)return;const {h,dt}=sheetDay;
   let cv;try{cv=drawShareImage(h,dt);}catch(e){toast('تعذّر إنشاء الصورة');return;}
-  cv.toBlob(async(blob)=>{
-    if(!blob){toast('تعذّر إنشاء الصورة');return;}
-    const fname='hijri-'+icsDate(dt)+'.png';
-    let file=null;try{file=new File([blob],fname,{type:'image/png'});}catch(e){}
-    if(file && navigator.canShare && navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:'التقويم الهجري'});return;}
-      catch(e){if(e&&e.name==='AbortError')return;}
-    }
-    try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;
-      document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},500);
-      toast('تم حفظ الصورة');}catch(e){toast('تعذّر الحفظ');}
-  },'image/png');
+  const r=await exportFile('hijri-'+icsDate(dt)+'.png','image/png',cv,'تقويمي');
+  if(r==='downloaded')toast('تم حفظ الصورة');
+  else if(r==='failed')toast('تعذّر حفظ الصورة');
+  else if(r==='unsure')toast('إن لم تُحفظ الصورة، حدّث التطبيق لآخر إصدار');
 });
 
 /* add custom event for the open day */
