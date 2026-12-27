@@ -118,3 +118,21 @@ function specialDayNotice(h){
   if(h.d===13&&h.m!==9&&h.m!==12)return{key:'white',title:'🌕 الأيام البيض تبدأ غدًا',body:'الأيام البيض: ١٣ و١٤ و١٥ '+M[h.m-1]+'.'};
   return null;
 }
+
+/* ---------- prayer helpers with explicit settings (pure). data.js binds them to the live settings S under the
+   historic global names prayCoords / tzFor / cityNow / prayerTimesFor / nextPrayer, which app.js and notify.js call. ---------- */
+const PR_ROWS=[['الفجر','fajr'],['الشروق','sunrise'],['الظهر','dhuhr'],['العصر','asr'],['المغرب','maghrib'],['العشاء','isha']];
+function fmtPray(h){if(h==null||isNaN(h))return '—';h=((h%24)+24)%24;let mm=Math.round(h*60);let H=Math.floor(mm/60)%24;let M=mm%60;const am=H<12;let h12=H%12;if(h12===0)h12=12;return arNum(h12)+':'+arNum(String(M).padStart(2,'0'))+' '+(am?'ص':'م');}
+function prayCoordsOf(s){if(s.prCity==='gps')return{lat:s.prLat,lng:s.prLng,n:'موقعي'};if(s.prCity==='custom')return{lat:s.prLat,lng:s.prLng,n:'إحداثيات مخصّصة'};const c=Pray.CITIES[s.prCity]||Pray.CITIES.abha;return{lat:c.lat,lng:c.lng,n:c.n};}
+/* Saudi preset cities are always UTC+3 (no DST), even if the phone's time zone differs (e.g. while travelling).
+   GPS / custom coordinates follow the device time zone. */
+function tzOf(s,y,m,d){if(s.prCity!=='gps'&&s.prCity!=='custom')return 3;return -(new Date(y,m,d,12,0,0)).getTimezoneOffset()/60;}
+function cityNowOf(s,nowMs){const n=new Date(nowMs);return new Date(nowMs+tzOf(s,n.getFullYear(),n.getMonth(),n.getDate())*3600000);} // read with getUTC*
+function prayerTimesOf(s,h,dt){const y=dt.getUTCFullYear(),m=dt.getUTCMonth(),d=dt.getUTCDate();const c=prayCoordsOf(s);return Pray.times(y,m+1,d,c.lat,c.lng,tzOf(s,y,m,d),s.prMethod,s.prAsr,h.m===9);}
+function nextPrayerOf(s,nowMs){const cn=cityNowOf(s,nowMs);const y=cn.getUTCFullYear(),m=cn.getUTCMonth(),d=cn.getUTCDate();
+  const dt0=dayUTC(y,m,d);const t=prayerTimesOf(s,gregToHijri(dt0),dt0);
+  const nowH=cn.getUTCHours()+cn.getUTCMinutes()/60+cn.getUTCSeconds()/3600;
+  for(const [nm,k] of PR_ROWS){if(t[k]>nowH)return{key:k,name:nm,mins:Math.round((t[k]-nowH)*60)};}
+  const dt2=new Date(dt0.getTime()+86400000);const t2=prayerTimesOf(s,gregToHijri(dt2),dt2);
+  return{key:'fajr',name:'الفجر',mins:Math.round((24-nowH+t2.fajr)*60),tomorrow:true};
+}

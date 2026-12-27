@@ -8,6 +8,12 @@ const ICON_YEAR='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusab
 /* ---------- settings ---------- */
 const S={theme:store.get('theme','auto'),fest:store.get('fest',true),pay:store.get('pay',true),nat:store.get('nat',true),greg:store.get('greg',true),school:store.get('school',true),salaryDay:store.get('salaryDay',25),salaryShift:store.get('salaryShift',true),reminder:store.get('reminder','d1'),
   prOn:store.get('prOn',true),prCity:store.get('prCity','abha'),prLat:store.get('prLat',18.2164),prLng:store.get('prLng',42.5053),prMethod:store.get('prMethod','umalqura'),prAsr:store.get('prAsr','standard'),firstAdhanMin:store.get('firstAdhanMin',30),preAdhanMin:store.get('preAdhanMin',0),prSound:store.get('prSound','adhan'),prDays:store.get('prDays',true)};
+/* the prayer helpers app.js and notify.js call by these names, bound to the live settings (pure versions in core.js) */
+function prayCoords(){return prayCoordsOf(S);}
+function tzFor(y,m,d){return tzOf(S,y,m,d);}
+function cityNow(){return cityNowOf(S,Date.now());}
+function prayerTimesFor(h,dt){return prayerTimesOf(S,h,dt);}
+function nextPrayer(){return nextPrayerOf(S,Date.now());}
 
 
 /* ---------- events ---------- */

@@ -1,21 +1,6 @@
 /* app.js: UI — state, rendering, sheets, prayer card, export, update prompt. — part of التقويم الهجري. Loaded as a classic script; shares globals with the other files. */
 "use strict";
-const PR_ROWS=[['الفجر','fajr'],['الشروق','sunrise'],['الظهر','dhuhr'],['العصر','asr'],['المغرب','maghrib'],['العشاء','isha']];
-function fmtPray(h){if(h==null||isNaN(h))return '—';h=((h%24)+24)%24;let mm=Math.round(h*60);let H=Math.floor(mm/60)%24;let M=mm%60;const am=H<12;let h12=H%12;if(h12===0)h12=12;return arNum(h12)+':'+arNum(String(M).padStart(2,'0'))+' '+(am?'ص':'م');}
-function prayCoords(){if(S.prCity==='gps')return{lat:S.prLat,lng:S.prLng,n:'موقعي'};if(S.prCity==='custom')return{lat:S.prLat,lng:S.prLng,n:'إحداثيات مخصّصة'};const c=Pray.CITIES[S.prCity]||Pray.CITIES.abha;return{lat:c.lat,lng:c.lng,n:c.n};}
-/* Saudi preset cities are always UTC+3 (no DST), even if the phone's time zone differs (e.g. while travelling).
-   GPS / custom coordinates follow the device time zone. */
-function tzFor(y,m,d){if(S.prCity!=='gps'&&S.prCity!=='custom')return 3;return -(new Date(y,m,d,12,0,0)).getTimezoneOffset()/60;}
-function cityNow(){const n=new Date();return new Date(n.getTime()+tzFor(n.getFullYear(),n.getMonth(),n.getDate())*3600000);} // read with getUTC*
-function prayerTimesFor(h,dt){const y=dt.getUTCFullYear(),m=dt.getUTCMonth(),d=dt.getUTCDate();const c=prayCoords();return Pray.times(y,m+1,d,c.lat,c.lng,tzFor(y,m,d),S.prMethod,S.prAsr,h.m===9);}
-function nextPrayer(){const cn=cityNow();const y=cn.getUTCFullYear(),m=cn.getUTCMonth(),d=cn.getUTCDate();const c=prayCoords();
-  const dt0=dayUTC(y,m,d);const h0=gregToHijri(dt0);const t=Pray.times(y,m+1,d,c.lat,c.lng,tzFor(y,m,d),S.prMethod,S.prAsr,h0.m===9);
-  const nowH=cn.getUTCHours()+cn.getUTCMinutes()/60+cn.getUTCSeconds()/3600;
-  for(const [nm,k] of PR_ROWS){if(t[k]>nowH)return{key:k,name:nm,mins:Math.round((t[k]-nowH)*60)};}
-  const dt2=new Date(dt0.getTime()+86400000);const y2=dt2.getUTCFullYear(),m2=dt2.getUTCMonth(),d2=dt2.getUTCDate();const h2=gregToHijri(dt2);
-  const t2=Pray.times(y2,m2+1,d2,c.lat,c.lng,tzFor(y2,m2,d2),S.prMethod,S.prAsr,h2.m===9);
-  return{key:'fajr',name:'الفجر',mins:Math.round((24-nowH+t2.fajr)*60),tomorrow:true};
-}
+/* prayer helpers (PR_ROWS, fmtPray, prayCoords, tzFor, cityNow, prayerTimesFor, nextPrayer) live in core.js and data.js */
 function prayCountdown(mins){return mins>=60?('بعد '+arNum(Math.floor(mins/60))+':'+arNum(String(mins%60).padStart(2,'0'))):('بعد '+arNum(mins)+' دقيقة');}
 function applyTheme(){const h=document.documentElement;if(S.theme==='auto')h.removeAttribute('data-theme');else h.setAttribute('data-theme',S.theme);}
 applyTheme();
