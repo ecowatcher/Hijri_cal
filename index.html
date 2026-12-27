@@ -71,16 +71,18 @@
   <header><h1 class="bigtitle">المناسبات</h1></header>
   <div class="group">
   <div class="set-row" id="rowMyEv">
-    <div><div class="lab">مناسباتي</div><div class="sub" id="myEvCount">إضافة وحذف مناسباتك الخاصة</div></div>
+    <span class="lead violet" aria-hidden="true"><i data-icon="bookmark"></i></span>
+    <div class="txt"><div class="lab">مناسباتي</div><div class="sub" id="myEvCount">إضافة وحذف مناسباتك الخاصة</div></div>
     <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   <div class="set-row" id="rowMyLeaves">
-    <div><div class="lab">إجازاتي</div><div class="sub" id="myLeaveCount">فترات إجازة ممتدّة (من–إلى)</div></div>
+    <span class="lead green" aria-hidden="true"><i data-icon="palm"></i></span>
+    <div class="txt"><div class="lab">إجازاتي</div><div class="sub" id="myLeaveCount">فترات إجازة ممتدّة (من–إلى)</div></div>
     <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   </div>
   <div class="nav">
-    <div class="sec-h" id="evHead">مناسبات هذا الشهر</div>
+    <h2 class="sec-h" id="evHead">مناسبات هذا الشهر</h2>
     <div class="nav-actions">
       <button class="icon-btn nav-arrow" id="evPrev" aria-label="الشهر السابق"><i data-icon="chevron-back"></i></button>
       <button class="icon-btn nav-arrow" id="evNext" aria-label="الشهر التالي"><i data-icon="chevron-forward"></i></button>
@@ -106,65 +108,81 @@
 
 <section class="screen" id="scrSettings" data-tab="settings">
   <header><h1 class="bigtitle">الإعدادات</h1></header>
-  <h2 class="grp-h">أوقات الصلاة والأذان</h2>
+  <h2 class="grp-h">الصلاة والموقع</h2>
   <div class="group">
   <div class="set-row">
-    <div><div class="lab">إظهار أوقات الصلاة</div><div class="sub">في بطاقة اليوم وتفاصيل كل يوم</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="mosque"></i></span>
+    <div class="txt"><div class="lab">إظهار أوقات الصلاة</div><div class="sub">في بطاقة اليوم وتفاصيل كل يوم</div></div>
     <label class="switch"><input type="checkbox" id="prOn" role="switch" aria-label="إظهار أوقات الصلاة"><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">المدينة</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="city"></i></span>
+    <div class="txt"><div class="lab">المدينة</div></div>
     <select id="prCity" class="sel-input"></select>
   </div>
   <div class="set-row" id="prGpsRow" style="display:none;">
-    <div><div class="lab">إحداثياتي</div><div class="sub" id="prCoordLbl">لم تُحدَّد بعد</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="gps"></i></span>
+    <div class="txt"><div class="lab">إحداثياتي</div><div class="sub" id="prCoordLbl">لم تُحدَّد بعد</div></div>
     <button class="btn ghost" id="prGpsBtn" style="flex:none;padding:0 14px;"><i data-icon="gps"></i><span>تحديد</span></button>
   </div>
   <div class="set-row" id="prCustomRow" style="display:none;">
-    <div><div class="lab">إحداثيات يدوية</div><div class="sub">العرض · الطول</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="globe"></i></span>
+    <div class="txt"><div class="lab">إحداثيات يدوية</div><div class="sub">العرض · الطول</div></div>
     <div style="display:flex;gap:6px;"><input id="prLat" class="num-input" type="number" step="0.0001"><input id="prLng" class="num-input" type="number" step="0.0001"></div>
   </div>
   <div class="set-row">
-    <div><div class="lab">طريقة الحساب</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="method"></i></span>
+    <div class="txt"><div class="lab">طريقة الحساب</div></div>
     <select id="prMethod" class="sel-input"></select>
   </div>
   <div class="set-row">
-    <div><div class="lab">مذهب العصر</div><div class="sub">العصر عند الجمهور أبكر من الحنفي</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="asr"></i></span>
+    <div class="txt"><div class="lab">مذهب العصر</div><div class="sub">العصر عند الجمهور أبكر من الحنفي</div></div>
     <select id="prAsr" class="sel-input"><option value="standard">الجمهور/الشافعي</option><option value="hanafi">الحنفي</option></select>
   </div>
+  </div>
+  <h2 class="grp-h">الأذان والتنبيهات</h2>
+  <div class="group">
   <div class="set-row">
-    <div><div class="lab">الأذان الأول للجمعة</div><div class="sub">قبل الظهر (الخطبة) بـ — تقديري يختلف بالمسجد</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="friday"></i></span>
+    <div class="txt"><div class="lab">الأذان الأول للجمعة</div><div class="sub">قبل الظهر (الخطبة) بـ — تقديري يختلف بالمسجد</div></div>
     <select id="prFirstAdhan" class="sel-input">
       <option value="20">٢٠ دقيقة</option><option value="25">٢٥ دقيقة</option><option value="30">٣٠ دقيقة</option>
     </select>
   </div>
   <div class="set-row">
-    <div><div class="lab">تذكير قبل الأذان</div><div class="sub">في تطبيق الجوال</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="bell"></i></span>
+    <div class="txt"><div class="lab">تذكير قبل الأذان</div><div class="sub">في تطبيق الجوال</div></div>
     <select id="prPre" class="sel-input">
       <option value="0">بدون</option><option value="5">٥ دقائق</option><option value="10">١٠ دقائق</option><option value="15">١٥ دقيقة</option><option value="20">٢٠ دقيقة</option><option value="30">٣٠ دقيقة</option>
     </select>
   </div>
   <div class="set-row">
-    <div><div class="lab">صوت تنبيه الصلاة</div><div class="sub">في تطبيق الجوال</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="volume"></i></span>
+    <div class="txt"><div class="lab">صوت تنبيه الصلاة</div><div class="sub">في تطبيق الجوال</div></div>
     <select id="prSound" class="sel-input"><option value="adhan">الأذان</option><option value="tone">نغمة الجوال</option><option value="silent">بدون صوت</option></select>
   </div>
   <div class="set-row">
-    <div><div class="lab">تنبيه الأيام الفاضلة</div><div class="sub">الأيام البيض، عرفة، تاسوعاء وعاشوراء، رمضان والعيدين — مساء اليوم السابق</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="star-crescent"></i></span>
+    <div class="txt"><div class="lab">تنبيه الأيام الفاضلة</div><div class="sub">الأيام البيض، عرفة، تاسوعاء وعاشوراء، رمضان والعيدين — مساء اليوم السابق</div></div>
     <label class="switch"><input type="checkbox" id="prDays" role="switch" aria-label="تنبيه الأيام الفاضلة"><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row" id="rowPrayerExport">
-    <div><div class="lab">تصدير أوقات الصلاة (.ics)</div><div class="sub">سنة كاملة بمنبّهات — استوردها في تقويم جهازك</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="calendar-download"></i></span>
+    <div class="txt"><div class="lab">تصدير أوقات الصلاة (.ics)</div><div class="sub">سنة كاملة بمنبّهات — استوردها في تقويم جهازك</div></div>
     <span class="trail" aria-hidden="true"><i data-icon="download"></i></span>
   </div>
   <div class="set-row" id="rowAlarmSetup" hidden>
-    <div><div class="lab">جاهزية تنبيهات الأذان</div><div class="sub">البطارية والمنبّهات الدقيقة</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="shield-check"></i></span>
+    <div class="txt"><div class="lab">جاهزية تنبيهات الأذان</div><div class="sub">البطارية والمنبّهات الدقيقة</div></div>
     <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   </div>
   <h2 class="grp-h">التقويم</h2>
   <div class="group">
   <div class="set-row">
-    <div><div class="lab">المظهر</div></div>
+    <span class="lead violet" aria-hidden="true"><i data-icon="palette"></i></span>
+    <div class="txt"><div class="lab">المظهر</div></div>
     <div class="seg" id="themeSeg">
       <button data-t="auto" class="on">تلقائي</button>
       <button data-t="light">فاتح</button>
@@ -172,35 +190,43 @@
     </div>
   </div>
   <div class="set-row">
-    <div><div class="lab">المناسبات الدينية</div><div class="sub">رأس السنة، عاشوراء، رمضان، الأعياد…</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="star-crescent"></i></span>
+    <div class="txt"><div class="lab">المناسبات الدينية</div><div class="sub">رأس السنة، عاشوراء، رمضان، الأعياد…</div></div>
     <label class="switch"><input type="checkbox" id="optFest" role="switch" aria-label="المناسبات الدينية" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">صرف الرواتب</div><div class="sub">إظهار يوم الراتب في التقويم</div></div>
+    <span class="lead slate" aria-hidden="true"><i data-icon="wallet"></i></span>
+    <div class="txt"><div class="lab">صرف الرواتب</div><div class="sub">إظهار يوم الراتب في التقويم</div></div>
     <label class="switch"><input type="checkbox" id="optPay" role="switch" aria-label="صرف الرواتب" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">يوم الصرف (ميلادي)</div><div class="sub">افتراضي ٢٥ من كل شهر</div></div>
+    <span class="lead slate" aria-hidden="true"><i data-icon="calendar"></i></span>
+    <div class="txt"><div class="lab">يوم الصرف (ميلادي)</div><div class="sub">افتراضي ٢٥ من كل شهر</div></div>
     <input id="optSalaryDay" type="number" min="1" max="28" class="num-input" value="25">
   </div>
   <div class="set-row">
-    <div><div class="lab">تقديم للخميس</div><div class="sub">إن صادف يوم الصرف الجمعة أو السبت</div></div>
+    <span class="lead slate" aria-hidden="true"><i data-icon="calendar-range"></i></span>
+    <div class="txt"><div class="lab">تقديم للخميس</div><div class="sub">إن صادف يوم الصرف الجمعة أو السبت</div></div>
     <label class="switch"><input type="checkbox" id="optSalaryShift" role="switch" aria-label="تقديم الراتب للخميس" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">المناسبات الوطنية</div><div class="sub">اليوم الوطني، التأسيس، يوم العلم</div></div>
+    <span class="lead green" aria-hidden="true"><i data-icon="flag"></i></span>
+    <div class="txt"><div class="lab">المناسبات الوطنية</div><div class="sub">اليوم الوطني، التأسيس، يوم العلم</div></div>
     <label class="switch"><input type="checkbox" id="optNat" role="switch" aria-label="المناسبات الوطنية" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">إجازات المدارس</div><div class="sub">تقديرية حول الأعياد والمناسبات الرسمية</div></div>
+    <span class="lead slate" aria-hidden="true"><i data-icon="school"></i></span>
+    <div class="txt"><div class="lab">إجازات المدارس</div><div class="sub">تقديرية حول الأعياد والمناسبات الرسمية</div></div>
     <label class="switch"><input type="checkbox" id="optSchool" role="switch" aria-label="إجازات المدارس" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">إظهار تاريخ التقويم الآخر</div><div class="sub">الرقم الصغير أسفل كل يوم</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="calendar-dual"></i></span>
+    <div class="txt"><div class="lab">إظهار تاريخ التقويم الآخر</div><div class="sub">الرقم الصغير أسفل كل يوم</div></div>
     <label class="switch"><input type="checkbox" id="optGreg" role="switch" aria-label="إظهار تاريخ التقويم الآخر" checked><span class="track"><span class="knob"></span></span></label>
   </div>
   <div class="set-row">
-    <div><div class="lab">منبّه الأحداث</div><div class="sub">يُضاف داخل ملف ICS فيذكّرك تقويم جهازك</div></div>
+    <span class="lead gold" aria-hidden="true"><i data-icon="alarm"></i></span>
+    <div class="txt"><div class="lab">منبّه الأحداث</div><div class="sub">يُضاف داخل ملف ICS فيذكّرك تقويم جهازك</div></div>
     <select id="optReminder" class="sel-input">
       <option value="none">بدون</option>
       <option value="morning">صباح اليوم (٨ ص)</option>
@@ -213,34 +239,36 @@
   <h2 class="grp-h">أدوات</h2>
   <div class="group">
   <div class="set-row" id="rowConvert">
-    <div><div class="lab">محوّل وحاسبة التواريخ</div><div class="sub">هجري↔ميلادي · الفرق بين تاريخين</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="convert"></i></span>
+    <div class="txt"><div class="lab">محوّل وحاسبة التواريخ</div><div class="sub">هجري↔ميلادي · الفرق بين تاريخين</div></div>
     <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   <div class="set-row" id="rowExport">
-    <div><div class="lab">تصدير مناسبات السنة (.ics)</div><div class="sub">استوردها في تقويم سامسونج أو جوجل</div></div>
+    <span class="lead" aria-hidden="true"><i data-icon="calendar-download"></i></span>
+    <div class="txt"><div class="lab">تصدير مناسبات السنة (.ics)</div><div class="sub">استوردها في تقويم سامسونج أو جوجل</div></div>
     <span class="trail" aria-hidden="true"><i data-icon="download"></i></span>
   </div>
   </div>
   <h2 class="grp-h">حول التطبيق</h2>
   <div class="group">
   <div class="set-row">
-    <div><div class="lab">الإصدار</div><div class="sub">التقويم الهجري · أم القرى</div></div>
+    <span class="lead neutral" aria-hidden="true"><i data-icon="info"></i></span>
+    <div class="txt"><div class="lab">الإصدار</div><div class="sub">تقويمي · تقويم أم القرى</div></div>
     <span class="ver-val" id="aboutVer">—</span>
   </div>
   <div class="set-row" id="rowCheckUpd">
-    <div><div class="lab">البحث عن تحديث</div><div class="sub" id="checkUpdSub">يتأكد الحين من وجود إصدار أحدث</div></div>
+    <span class="lead neutral" aria-hidden="true"><i data-icon="update"></i></span>
+    <div class="txt"><div class="lab">البحث عن تحديث</div><div class="sub" id="checkUpdSub">يتأكد الحين من وجود إصدار أحدث</div></div>
     <span class="trail" aria-hidden="true" style="color:var(--accent-ink)"><i data-icon="refresh"></i></span>
   </div>
   </div>
-  <div class="credit">
-    يعتمد على تقويم أم القرى الرسمي للمملكة العربية السعودية
-  </div>
+  <div class="credit"><div class="credit-mark"><i data-icon="crescent-star"></i><span class="display">تقويمي</span></div>يعتمد على تقويم أم القرى الرسمي للمملكة العربية السعودية</div>
 </section>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="أقسام التطبيق">
   <button class="tab on" data-tab="today" aria-current="page"><i data-icon="tab-today"></i><span>اليوم</span></button>
   <button class="tab" data-tab="cal"><i data-icon="tab-calendar"></i><span>التقويم</span></button>
-  <button class="tab" data-tab="events"><i data-icon="tab-events"></i><span>المناسبات</span></button>
+  <button class="tab" data-tab="events"><i data-icon="stars"></i><span>المناسبات</span></button>
   <button class="tab" data-tab="qibla"><i data-icon="tab-qibla"></i><span>القبلة</span></button>
   <button class="tab" data-tab="settings"><i data-icon="tab-settings"></i><span>الإعدادات</span></button>
 </nav>

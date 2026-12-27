@@ -481,12 +481,12 @@ function renderMonth(){
   // events list
   const eh=$('evHead');if(eh)eh.textContent='مناسبات '+$('mlText').textContent;
   const el=$('evList');el.innerHTML='';
-  if(!monthEvents.length){el.innerHTML='<div class="empty-ev">لا توجد مناسبات مميّزة هذا الشهر</div>';}
+  if(!monthEvents.length){el.innerHTML='<div class="empty-ev"><div>لا مناسبات في '+$('mlText').textContent+'</div><button class="btn ghost empty-cta" type="button">'+ic('calendar-plus',{size:20})+'أضف مناسبتك من التقويم</button></div>';
+    el.querySelector('.empty-cta').addEventListener('click',()=>showTab('cal'));}
   monthEvents.forEach(m=>{
     const badgeMo=refIsHijri()?HMONTHS[m.hijri.m-1].split(' ')[0]:GMONTHS[m.greg.getUTCMonth()].slice(0,3);
     m.evs.forEach(e=>{
-      const row=document.createElement('div');row.className='ev';
-      const dc=daysCounter(m.greg);
+      const row=document.createElement('div');const dc=daysCounter(m.greg);row.className='ev'+(dc.cls==='past'?' past':'');
       row.innerHTML='<div class="badge '+e.type+'"><div class="d">'+m.big+'</div><div class="mo">'+badgeMo+'</div></div>'+
         '<div class="meta"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[m.greg.getUTCDay()]+' · '+m.greg.getUTCDate()+' '+GMONTHS[m.greg.getUTCMonth()]+' '+m.greg.getUTCFullYear()+'</div>'+
         '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
