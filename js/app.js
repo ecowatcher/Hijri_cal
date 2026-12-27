@@ -139,6 +139,7 @@ function sunPathSVG(t,nowH,np){
   return s+'</svg>';
 }
 let heroDrawn=false;
+let prayLiveKey=null;   // the next prayer last spoken; the countdown itself is never announced
 function renderTodayCard(){
   const card=$('todayCard');if(!card)return;
   const dt=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());
@@ -171,13 +172,16 @@ function renderTodayCard(){
       const items=PR_ROWS.map(r=>{const on=(!np.tomorrow&&np.key===r[1]);const past=!np.tomorrow&&!on&&nowH>=t[r[1]];
         return '<div class="tp-cell'+(on?' on':past?' past':'')+'">'+ic('prayer-'+r[1],{size:20})+'<span class="tp-n">'+nm(r[1],r[0])+'</span><span class="tp-t">'+fmtPray(t[r[1]])+'</span></div>';}).join('');
       const nextT=np.tomorrow?null:t[np.key];
+      const npKey=np.key+(np.tomorrow?'+1':'');
+      if(prayLiveKey!==null&&prayLiveKey!==npKey)$('prayLive').textContent='الصلاة القادمة: '+nm(np.key,np.name)+(np.tomorrow?' غدًا':'')+(nextT!=null?'، '+fmtPray(nextT):'');
+      prayLiveKey=npKey;
       pc.innerHTML='<div class="pc-head"><div class="pc-l"><div class="pc-name">'+nm(np.key,np.name)+(np.tomorrow?' <small>غدًا</small>':'')+'</div>'+
           '<div class="pc-sub">'+(nextT!=null?fmtPray(nextT)+' · ':'')+esc(prayCoords().n)+'</div></div>'+
           '<div class="pc-cd num" aria-live="off">'+prayCountdown(np.mins)+'</div></div>'+
         sunPathSVG(t,nowH,np)+'<div class="tp-row">'+items+'</div>'+ramadanLine();
       if(!heroDrawn){heroDrawn=true;pc.classList.add('draw');}else pc.classList.remove('draw');
       pc.hidden=false;
-    }else pc.hidden=true;
+    }else{pc.hidden=true;prayLiveKey=null;}
   }
   const pp=$('prayPrompt');if(pp)pp.hidden=!!S.prOn;
   renderUpcoming();
@@ -632,8 +636,9 @@ function exportPrayerICS(){
   shareOrDownloadICS('prayer-times-'+icsDate(start)+'.ics',buildPrayerICS(start,365))
     .then(ok=>{if(ok)toast('تم تجهيز أوقات الصلاة لسنة كاملة');});
 }
-function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);}
-  t.textContent=msg;t.className='toast show';clearTimeout(toast._t);toast._t=setTimeout(()=>t.className='toast',1900);}
+function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);}
+  t.textContent='';clearTimeout(toast._s);   // empty first: screen readers speak a live region's change, not an element that arrives full
+  toast._s=setTimeout(()=>{t.textContent=msg;t.className='toast show';clearTimeout(toast._t);toast._t=setTimeout(()=>t.className='toast',1900);},60);}
 
 on('dsAdd','click',()=>{
   if(!sheetDay)return;const {h,dt}=sheetDay;const evs=eventsFor(h,dt);
@@ -1219,7 +1224,14 @@ function ramadanLine(){
    Sensor events only store the raw heading; one requestAnimationFrame loop smooths it on a continuous
    (unwrapped) angle so 359°→1° never spins the dial the long way, and text is written only when it changes. */
 let qbHeading=null,qbListening=false;
-const QB={bearing:0,dist:0,built:false,raw:null,disp:null,raf:0,aligned:false,txt:{},noSensorT:0};
+const QB={bearing:0,dist:0,built:false,raw:null,disp:null,raf:0,aligned:false,txt:{},noSensorT:0,said:{al:false,dir:'',b:-1,at:0}};
+/* screen readers: the on-screen text follows every degree; the live region speaks only the alignment and, while turning,
+   at most every 4 s and only when the direction or the 15° step changes */
+function qbSay(v){const el=$('qbLive');if(el)el.textContent=v;}
+function qbAnnounce(al,diff,ad){const s=QB.said,now=Date.now();
+  if(al){if(!s.al){s.al=true;s.at=now;qbSay('أنت باتجاه القبلة');}return;}
+  const dir=diff>0?'يمينًا':'يسارًا',b=Math.round(ad/15);
+  if((s.al&&now-s.at>=1500)||(!s.al&&now-s.at>=4000&&(dir!==s.dir||b!==s.b))){s.al=false;s.dir=dir;s.b=b;s.at=now;qbSay('أدر '+dir+' '+arNum(Math.round(ad))+' درجة');}}
 function qbSet(id,v){if(QB.txt[id]===v)return;QB.txt[id]=v;const el=$(id);if(el)el.textContent=v;}
 function qbBuild(){
   if(QB.built)return;const svg=$('qbSvg');if(!svg)return;
@@ -1238,7 +1250,7 @@ function qbRender(){
   qbBuild();
   const c=prayCoords();QB.bearing=qiblaBearing(c.lat,c.lng);QB.dist=kaabaDistanceKm(c.lat,c.lng);
   const nd=$('qbNeedle');if(nd)nd.setAttribute('transform','rotate('+QB.bearing.toFixed(1)+')');
-  QB.raw=null;QB.disp=null;QB.aligned=false;
+  QB.raw=null;QB.disp=null;QB.aligned=false;QB.said={al:false,dir:'',b:-1,at:0};qbSay('');
   const dial=$('qbDial');if(dial)dial.style.transform='';
   const cmp=$('qbCompass');if(cmp)cmp.classList.remove('aligned','live');
   qbSet('qbDeg',arNum(Math.round(QB.bearing))+'° من الشمال');
@@ -1259,6 +1271,7 @@ function qbFrame(){
     if(al&&navigator.vibrate){try{navigator.vibrate(20);}catch(e){}}}
   qbSet('qbDeg',al?'أنت باتجاه القبلة':((diff>0?'أدر يمينًا ':'أدر يسارًا ')+arNum(Math.round(ad))+'°'));
   qbSet('qbHint',al?'ثبّت الجوال، الكعبة أمامك الآن.':'ضع الجوال مسطّحًا وأدر جسمك حتى تصل الكعبة إلى المؤشر في الأعلى.');
+  qbAnnounce(al,diff,ad);
   if(Math.abs(d)>.2)QB.raf=requestAnimationFrame(qbFrame);
 }
 function qbOnOrient(e){
@@ -1279,7 +1292,7 @@ async function qbStart(){
   if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',qbOnOrient);
   else window.addEventListener('deviceorientation',qbOnOrient);
   clearTimeout(QB.noSensorT);
-  QB.noSensorT=setTimeout(()=>{if(qbListening&&QB.raw==null)qbSet('qbHint','جوالك ما يعطي اتجاه البوصلة هنا. وجّه أعلى الشاشة للشمال، والكعبة على الحلقة توضح القبلة.');},2500);
+  QB.noSensorT=setTimeout(()=>{if(qbListening&&QB.raw==null){const m='جوالك ما يعطي اتجاه البوصلة هنا. وجّه أعلى الشاشة للشمال، والكعبة على الحلقة توضح القبلة.';qbSet('qbHint',m);qbSay(m);}},2500);
 }
 function qbStop(){clearTimeout(QB.noSensorT);if(QB.raf){cancelAnimationFrame(QB.raf);QB.raf=0;}
   if(!qbListening)return;qbListening=false;window.removeEventListener('deviceorientationabsolute',qbOnOrient);window.removeEventListener('deviceorientation',qbOnOrient);qbHeading=null;}

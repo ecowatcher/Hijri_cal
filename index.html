@@ -27,6 +27,7 @@
   </header>
   <div class="hero" id="todayCard" role="button" tabindex="0"></div>
   <div class="pray-card" id="prayCard" hidden></div>
+  <div class="sr-only" id="prayLive" aria-live="polite" aria-atomic="true"></div>
   <button class="prompt-card" id="prayPrompt" hidden>فعّل أوقات الصلاة والأذان من الإعدادات</button>
   <h2 class="sec-h">القادم</h2>
   <div id="upList" class="list"></div>
@@ -98,9 +99,10 @@
       <span class="qb-index" aria-hidden="true"></span>
       <div class="qb-clip"><div class="qb-dial" id="qbDial"><svg id="qbSvg" viewBox="-170 -170 340 340" aria-hidden="true" focusable="false"></svg></div></div>
     </div>
-    <div class="qb-deg" id="qbDeg" role="status" aria-live="polite">—</div>
+    <div class="qb-deg" id="qbDeg">—</div>
     <div class="qb-meta" id="qbMeta"></div>
     <div class="qb-hint" id="qbHint"></div>
+    <div class="sr-only" id="qbLive" aria-live="polite" aria-atomic="true"></div>
     <button class="btn ghost" id="qbStart" hidden>تشغيل البوصلة</button>
   </div>
 </section>
