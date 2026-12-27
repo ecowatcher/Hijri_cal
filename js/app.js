@@ -640,7 +640,7 @@ function renderMyEvents(){
       '<div class="meta" style="flex:1"><div class="t">'+u.t+'</div><div class="s">'+arNum(h.d)+' '+HMONTHS[h.m-1]+' '+arNum(h.y)+' هـ · '+WDAYS[dt.getUTCDay()]+'</div></div>'+
       '<button class="del" aria-label="حذف">✕</button>';
     row.querySelector('.del').addEventListener('click',()=>{
-      const before=userEvents;userEvents=userEvents.filter(x=>!(x.d===u.d&&x.t===u.t));
+      const before=userEvents;userEvents=userEvents.filter(x=>x!==u);   // this entry only, not every same-day duplicate
       if(!saveUserList('userEvents',userEvents)){userEvents=before;return;}
       renderMyEvents();render();});
     el.appendChild(row);
@@ -683,7 +683,7 @@ function renderMyLeaves(){
       '<div class="meta" style="flex:1"><div class="t">'+L.t+'</div><div class="s">'+sdt.getUTCDate()+' '+GMONTHS[sdt.getUTCMonth()].slice(0,3)+' – '+edt.getUTCDate()+' '+GMONTHS[edt.getUTCMonth()].slice(0,3)+' '+edt.getUTCFullYear()+' · '+arNum(sh.d)+' '+HMONTHS[sh.m-1].split(' ')[0]+' – '+arNum(eh.d)+' '+HMONTHS[eh.m-1].split(' ')[0]+' هـ</div></div>'+
       '<button class="del" aria-label="حذف">✕</button>';
     row.querySelector('.del').addEventListener('click',()=>{
-      const before=userLeaves;userLeaves=userLeaves.filter(x=>!(x.s===L.s&&x.e===L.e&&x.t===L.t));
+      const before=userLeaves;userLeaves=userLeaves.filter(x=>x!==L);
       if(!saveUserList('userLeaves',userLeaves)){userLeaves=before;return;}
       renderMyLeaves();render();});
     el.appendChild(row);
