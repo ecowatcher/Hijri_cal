@@ -69,7 +69,7 @@ function hydrateIcons(root){(root||document).querySelectorAll('i[data-icon]').fo
 hydrateIcons();
 /* escape user text before it goes into innerHTML or an attribute */
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function seasonIcon(dt,o){return ic('season-'+seasonKey(dt),o||{size:16});}
+function seasonIcon(dt,o){return '<span class="sico" style="color:'+seasonVar(dt)+'">'+ic('season-'+seasonKey(dt),o||{size:16})+'</span>';}
 function gkey(dt){return dt.getUTCFullYear()+'-'+(dt.getUTCMonth()+1)+'-'+dt.getUTCDate();}
 
 let mode='month';
@@ -122,6 +122,8 @@ function renderTodayCard(){
 }
 
 function setChrome(year){
+  if(year){const yrNow=refIsHijri()?gregToHijri(focal).y===cur.y:focal.getUTCFullYear()===today.getFullYear();$('todayBtn').hidden=yrNow;}
+  $('bigTitle').classList.toggle('yr',!!year);
   ['cal','legend'].forEach(id=>$(id).style.display=year?'none':'');
   $('yearGrid').style.display=year?'block':'none';
   $('seasonChip').hidden=year;
@@ -364,7 +366,7 @@ function renderOverview(yg){
 
 function renderMonth(){
   setChrome(false);
-  let lead, cells=[];
+  let lead, cells=[], curShown=false;
   if(refIsHijri()){
     const h0=gregToHijri(focal),hy=h0.y,hm=h0.m;const b=buildMonth(hy,hm);lead=b.lead;
     cells=b.days.map(o=>({greg:o.greg,hijri:{d:o.hd,m:hm,y:hy},big:arNum(o.hd),small:gregDayShort(o.greg)}));
@@ -373,6 +375,7 @@ function renderMonth(){
     const gA=GMONTHS[first.getUTCMonth()]+' '+first.getUTCFullYear(),gB=GMONTHS[last.getUTCMonth()]+' '+last.getUTCFullYear();
     $('subTitle').textContent=arNum(hy)+' هـ · '+(gA===gB?gA:gA+' – '+gB);
     $('mlText').textContent=HMONTHS[hm-1]+' '+arNum(hy);
+    curShown=(hm===cur.m&&hy===cur.y);
   }else{
     const gy=focal.getUTCFullYear(),gm0=focal.getUTCMonth();const b=buildGregMonth(gy,gm0);lead=b.lead;
     cells=b.days.map(dt=>{const h=gregToHijri(dt);return{greg:dt,hijri:h,big:String(dt.getUTCDate()),small:hijriDayShort(h)};});
@@ -381,6 +384,7 @@ function renderMonth(){
     const hr=(fh.m===lh.m)?HMONTHS[fh.m-1]+' '+arNum(fh.y):HMONTHS[fh.m-1]+' – '+HMONTHS[lh.m-1]+' '+arNum(lh.y);
     $('subTitle').textContent=gy+' م · '+hr+' هـ';
     $('mlText').textContent=GMONTHS[gm0]+' '+gy;
+    curShown=(gm0===today.getMonth()&&gy===today.getFullYear());
   }
   // season — reflect the month's real span (first→last day); show transition if it crosses seasons
   const sF=seasonOf(cells[0].greg.getUTCMonth(),cells[0].greg.getUTCDate());
@@ -392,16 +396,19 @@ function renderMonth(){
   for(let i=0;i<7;i++){const s=document.createElement('span');s.textContent=WSHORT[i];if(i===5||i===6)s.className='we';dow.appendChild(s);}
   // grid
   const grid=$('grid');grid.innerHTML='';
-  for(let i=0;i<lead;i++){const e=document.createElement('div');e.className='cell empty';grid.appendChild(e);}
+  for(let i=0;i<lead;i++){const e=document.createElement('div');e.className='cell empty';e.setAttribute('aria-hidden','true');grid.appendChild(e);}
+  $('todayBtn').hidden=curShown;
+  if(calDir){grid.classList.remove('anim-n','anim-p');void grid.offsetWidth;grid.classList.add(calDir>0?'anim-n':'anim-p');calDir=0;}
   const monthEvents=[];
   cells.forEach(o=>{
     const dt=o.greg,wd=dt.getUTCDay();
     const evs=eventsFor(o.hijri,dt);
     if(evs.length)monthEvents.push({greg:dt,hijri:o.hijri,big:o.big,evs});
-    const c=document.createElement('div');
+    const c=document.createElement('button');c.type='button';
     c.className='cell'+((wd===5||wd===6)?' we':'');
     const k=gkey(dt);
-    if(k===todayKey)c.classList.add('today');
+    if(k===todayKey){c.classList.add('today');c.setAttribute('aria-current','date');}
+    c.setAttribute('aria-label',arNum(o.hijri.d)+' '+HMONTHS[o.hijri.m-1]+' '+arNum(o.hijri.y)+' هـ، '+WDAYS[wd]+' '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+(evs.length?'، '+evs.map(e=>e.label).join('، '):''));
     if(k===selKey)c.classList.add('sel');
     let dots='';const seen=new Set();
     evs.forEach(e=>{
@@ -920,7 +927,9 @@ function renderUpcoming(){
 }
 
 /* ---------- nav ---------- */
+let calDir=0; // set by shift(); renderMonth plays a short slide in that direction
 function shift(d){
+  calDir=d;
   if(mode==='year'){
     if(refIsHijri()){const hy=gregToHijri(focal).y;focal=firstGregOfHijri(hy+d,1);}
     else focal=dayUTC(focal.getUTCFullYear()+d,0,1);

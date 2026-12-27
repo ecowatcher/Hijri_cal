@@ -29,34 +29,28 @@
 </section>
 
 <section class="screen" id="scrCal" data-tab="cal">
-  <header>
-    <div class="title-row">
-      <div class="bigtitle" id="bigTitle">—</div>
+  <header class="cal-head">
+    <div class="cal-bar">
+      <div class="seg ref-seg" id="refSeg" role="group" aria-label="نوع التقويم">
+        <button data-r="hijri" class="on">هجري</button>
+        <button data-r="greg">ميلادي</button>
+      </div>
       <div class="title-actions">
-        <button class="icon-btn lg" id="btnSearch" aria-label="بحث"><i data-icon="search"></i></button>
-        <button class="icon-btn lg" id="viewToggle" aria-label="عرض السنة"><i data-icon="year-grid"></i></button>
-        <button class="icon-btn lg" id="btnConvert" aria-label="محوّل وحاسبة التواريخ"><i data-icon="convert"></i></button>
+        <button class="icon-btn" id="btnSearch" aria-label="بحث"><i data-icon="search"></i></button>
+        <button class="icon-btn" id="btnConvert" aria-label="محوّل وحاسبة التواريخ"><i data-icon="convert"></i></button>
+        <button class="icon-btn" id="viewToggle" aria-label="عرض السنة"><i data-icon="year-grid"></i></button>
       </div>
     </div>
-    <div class="subtitle" id="subTitle">—</div>
-    <div class="season" id="seasonChip" hidden></div>
+    <div class="cal-title">
+      <h1 class="cal-h1"><button class="mtitle" id="monthLabel" aria-label="انتقل إلى تاريخ"><span class="display" id="bigTitle">—</span><span class="chev"><i data-icon="chevron-down"></i></span></button></h1>
+      <div class="nav-actions">
+        <button class="today-chip" id="todayBtn">اليوم</button>
+        <button class="icon-btn nav-arrow" id="prevBtn" aria-label="الشهر السابق"><i data-icon="chevron-back"></i></button>
+        <button class="icon-btn nav-arrow" id="nextBtn" aria-label="الشهر التالي"><i data-icon="chevron-forward"></i></button>
+      </div>
+    </div>
+    <div class="cal-sub"><span class="subtitle" id="subTitle">—</span><span class="season" id="seasonChip" hidden></span><span id="mlText" hidden>—</span></div>
   </header>
-
-  <div class="ref-seg-wrap">
-    <div class="seg ref-seg" id="refSeg">
-      <button data-r="hijri" class="on">هجري</button>
-      <button data-r="greg">ميلادي</button>
-    </div>
-  </div>
-
-  <div class="nav">
-    <div class="mlabel" id="monthLabel"><span id="mlText">—</span><span class="chev"><i data-icon="chevron-down"></i></span></div>
-    <div class="nav-actions">
-      <button class="today-chip" id="todayBtn">اليوم</button>
-      <button class="icon-btn nav-arrow" id="prevBtn" aria-label="الشهر السابق"><i data-icon="chevron-back"></i></button>
-      <button class="icon-btn nav-arrow" id="nextBtn" aria-label="الشهر التالي"><i data-icon="chevron-forward"></i></button>
-    </div>
-  </div>
 
   <div class="cal" id="cal">
     <div class="dow" id="dow"></div>
