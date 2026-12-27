@@ -233,7 +233,7 @@
     'leave': 'palm', 'vacation': 'palm', 'study': 'school', 'work': 'briefcase', 'water': 'drop', 'delete': 'trash', 'stats': 'chart',
     'overview': 'table', 'share-image': 'image', 'photo': 'image', 'plus': 'add', 'x': 'close',
     /* names the design lead codes against */
-    'tab-today': 'sun', 'tab-calendar': 'calendar-hijri', 'tab-events': 'star8', 'tab-qibla': 'kaaba', 'tab-settings': 'settings',
+    'tab-today': 'sun', 'tab-calendar': 'calendar-hijri', 'tab-events': 'stars', 'tab-qibla': 'kaaba', 'tab-settings': 'settings',
     'year-grid': 'calendar-grid', 'month': 'calendar', 'calendar-add': 'calendar-plus', 'crosshair': 'gps', 'shield-check': 'privacy',
     'palette': 'sun-moon', 'star-crescent': 'crescent-star', 'calendar-dual': 'calendar-hijri',
     'prayer-fajr': 'fajr', 'prayer-sunrise': 'sunrise', 'prayer-dhuhr': 'dhuhr', 'prayer-asr': 'asr', 'prayer-maghrib': 'maghrib', 'prayer-isha': 'isha',
@@ -249,7 +249,7 @@
       '1-1': 'calendar-hijri', '1-9': 'crescent', '1-10': 'crescent', '7-27': 'stars', '8-15': 'moon-full', '9-1': 'lantern', '9-27': 'stars',
       '10-1': 'star8', '10-2': 'star8', '10-3': 'star8', '12-8': 'kaaba', '12-9': 'arafah', '12-10': 'star8', '12-11': 'kaaba', '12-12': 'kaaba', '12-13': 'kaaba'
     },
-    tab: { today: 'sun', cal: 'calendar-hijri', events: 'star8', qibla: 'kaaba', settings: 'settings' }
+    tab: { today: 'sun', cal: 'calendar-hijri', events: 'stars', qibla: 'kaaba', settings: 'settings' }   // star8 read as a gear in the tab bar
   };
 
   var DIRECTIONAL = { 'chevron-forward': 1, 'chevron-back': 1, 'arrow-forward': 1, 'arrow-back': 1 };   // drawn for LTR, mirrored in RTL
