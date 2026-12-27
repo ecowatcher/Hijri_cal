@@ -261,14 +261,8 @@
       updBar.append(t, go, x); document.body.appendChild(updBar);
     }
 
-    var doneBtn = document.getElementById('prayDone');
-    if (doneBtn) doneBtn.addEventListener('click', function () { setTimeout(reschedule, 400); });
-    ['prPre', 'prSound', 'prDays', 'prCity', 'prMethod', 'prAsr'].forEach(function (id) {
-      var e2 = document.getElementById(id); if (e2) e2.addEventListener('change', function () { setTimeout(reschedule, 300); });
-    });
-    var onSw = document.getElementById('prOn');
-    if (onSw) onSw.addEventListener('change', function () { setTimeout(reschedule, 200); });
-    // reschedule on launch and whenever app returns to foreground
+    // reschedule on launch, whenever the app returns to the foreground, and on every prayer-setting change
+    // (app.js calls prayerSettingsChanged() → window.__rescheduleAdhan)
     reschedule();
     setTimeout(function () { showSetup(false); checkApkUpdate(false); }, 1500);
     if (APP && APP.addListener) APP.addListener('resume', function () {
@@ -276,6 +270,6 @@
       if (sheet) showSetup(true); else showSetup(false);   // refresh ticks after returning from Android settings
       checkApkUpdate(false);
     });
-    window.__rescheduleAdhan = reschedule; // allow manual trigger after settings change
+    window.__rescheduleAdhan = reschedule;
   });
 })();

@@ -61,3 +61,16 @@ test('every file sw.js precaches exists', () => {
   const missing = files.filter((u) => !fs.existsSync(path.join(ROOT, u)));
   assert.deepEqual(missing, []);
 });
+
+test('every writer of a prayer setting in app.js re-plans the alarms (prayerSettingsChanged)', () => {
+  const app = read('js/app.js');
+  const keys = 'prOn|prCity|prMethod|prAsr|prLat|prLng|firstAdhanMin|preAdhanMin|prSound|prDays';
+  const re = new RegExp(`store\\.set\\('(${keys})'`, 'g');
+  let m, n = 0;
+  while ((m = re.exec(app))) {
+    n++;
+    const after = app.slice(m.index, m.index + 400);
+    assert.ok(/prayerSettingsChanged\(\)/.test(after), `store.set('${m[1]}') at offset ${m.index} is not followed by prayerSettingsChanged()`);
+  }
+  assert.ok(n >= 10, `only ${n} writers found`);
+});

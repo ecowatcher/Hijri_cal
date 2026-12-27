@@ -813,28 +813,33 @@ function prayerSubLabel(){const el=$('prayerSub');if(!el)return;const c=prayCoor
   function applyInputs(){const on=$('prOn');if(on)on.checked=S.prOn;if(citySel)citySel.value=S.prCity;if(mSel)mSel.value=S.prMethod;
     const a=$('prAsr');if(a)a.value=S.prAsr;const fa=$('prFirstAdhan');if(fa)fa.value=String(S.firstAdhanMin);const la=$('prLat'),ln=$('prLng');if(la)la.value=S.prLat;if(ln)ln.value=S.prLng;syncRows();}
   applyInputs();   // prayer settings now live on the Settings screen
-  const fa=$('prFirstAdhan');if(fa)fa.addEventListener('change',()=>{S.firstAdhanMin=parseInt(fa.value,10)||30;store.set('firstAdhanMin',S.firstAdhanMin);});
-  const pp=$('prPre');if(pp){pp.value=String(S.preAdhanMin);pp.addEventListener('change',()=>{S.preAdhanMin=parseInt(pp.value,10)||0;store.set('preAdhanMin',S.preAdhanMin);});}
-  const ps=$('prSound');if(ps){ps.value=S.prSound;ps.addEventListener('change',()=>{S.prSound=ps.value;store.set('prSound',S.prSound);});}
-  const pd=$('prDays');if(pd){pd.checked=!!S.prDays;pd.addEventListener('change',()=>{S.prDays=pd.checked;store.set('prDays',S.prDays);});}
+  const fa=$('prFirstAdhan');if(fa)fa.addEventListener('change',()=>{S.firstAdhanMin=parseInt(fa.value,10)||30;store.set('firstAdhanMin',S.firstAdhanMin);prayerSettingsChanged();});
+  const pp=$('prPre');if(pp){pp.value=String(S.preAdhanMin);pp.addEventListener('change',()=>{S.preAdhanMin=parseInt(pp.value,10)||0;store.set('preAdhanMin',S.preAdhanMin);prayerSettingsChanged();});}
+  const ps=$('prSound');if(ps){ps.value=S.prSound;ps.addEventListener('change',()=>{S.prSound=ps.value;store.set('prSound',S.prSound);prayerSettingsChanged();});}
+  const pd=$('prDays');if(pd){pd.checked=!!S.prDays;pd.addEventListener('change',()=>{S.prDays=pd.checked;store.set('prDays',S.prDays);prayerSettingsChanged();});}
   const rq=$('rowQibla');if(rq)rq.addEventListener('click',openQibla);
   const rpe=$('rowPrayerExport');if(rpe)rpe.addEventListener('click',exportPrayerICS);
-  const on=$('prOn');if(on)on.addEventListener('change',()=>{S.prOn=on.checked;store.set('prOn',S.prOn);prayerSubLabel();render();});
+  const on=$('prOn');if(on)on.addEventListener('change',()=>{S.prOn=on.checked;store.set('prOn',S.prOn);prayerSubLabel();render();prayerSettingsChanged();});
   if(citySel)citySel.addEventListener('change',()=>{S.prCity=citySel.value;store.set('prCity',S.prCity);
     if(citySel.value!=='gps'&&citySel.value!=='custom'){const c=Pray.CITIES[citySel.value];S.prLat=c.lat;S.prLng=c.lng;store.set('prLat',c.lat);store.set('prLng',c.lng);}
-    syncRows();prayerSubLabel();render();});
-  if(mSel)mSel.addEventListener('change',()=>{S.prMethod=mSel.value;store.set('prMethod',S.prMethod);prayerSubLabel();render();});
-  const a=$('prAsr');if(a)a.addEventListener('change',()=>{S.prAsr=a.value;store.set('prAsr',S.prAsr);render();});
+    syncRows();prayerSubLabel();render();prayerSettingsChanged();});
+  if(mSel)mSel.addEventListener('change',()=>{S.prMethod=mSel.value;store.set('prMethod',S.prMethod);prayerSubLabel();render();prayerSettingsChanged();});
+  const a=$('prAsr');if(a)a.addEventListener('change',()=>{S.prAsr=a.value;store.set('prAsr',S.prAsr);render();prayerSettingsChanged();});
   const la=$('prLat'),ln=$('prLng');
-  function readCoord(){const x=parseFloat(la.value),y=parseFloat(ln.value);if(!isNaN(x)){S.prLat=x;store.set('prLat',x);}if(!isNaN(y)){S.prLng=y;store.set('prLng',y);}render();}
+  function readCoord(){const x=parseFloat(la.value),y=parseFloat(ln.value);
+    if(!isNaN(x)&&(x<-90||x>90)){toast('خط العرض بين ‎-٩٠ و ٩٠');la.value=S.prLat;return;}     // out-of-range coordinates give no prayer times at all
+    if(!isNaN(y)&&(y<-180||y>180)){toast('خط الطول بين ‎-١٨٠ و ١٨٠');ln.value=S.prLng;return;}
+    if(!isNaN(x)){S.prLat=x;store.set('prLat',x);}if(!isNaN(y)){S.prLng=y;store.set('prLng',y);}render();prayerSettingsChanged();}
   if(la)la.addEventListener('change',readCoord);if(ln)ln.addEventListener('change',readCoord);
   const gb=$('prGpsBtn');if(gb)gb.addEventListener('click',()=>{
     if(!navigator.geolocation){toast('تحديد الموقع غير مدعوم');return;}
     gb.textContent='…';
     navigator.geolocation.getCurrentPosition(p=>{S.prLat=p.coords.latitude;S.prLng=p.coords.longitude;
       store.set('prLat',S.prLat);store.set('prLng',S.prLng);$('prCoordLbl').textContent=S.prLat.toFixed(4)+' , '+S.prLng.toFixed(4);
-      gb.textContent='📍 تحديث';prayerSubLabel();render();toast('تم تحديد موقعك');},
-      err=>{gb.textContent='📍 تحديد';toast('تعذّر تحديد الموقع');},{enableHighAccuracy:true,timeout:10000});
+      gb.textContent='📍 تحديث';prayerSubLabel();render();prayerSettingsChanged();toast('تم تحديد موقعك');},
+      err=>{gb.textContent='📍 تحديد';
+        toast(err&&err.code===1?'إذن الموقع مرفوض، فعّله للتطبيق من إعدادات الجوال':err&&err.code===3?'تأخر تحديد الموقع، جرّب مرة ثانية في مكان مكشوف':'تعذّر تحديد الموقع');},
+      {enableHighAccuracy:true,timeout:15000,maximumAge:600000});
   });
   prayerSubLabel();
 })();

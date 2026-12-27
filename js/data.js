@@ -14,6 +14,12 @@ function tzFor(y,m,d){return tzOf(S,y,m,d);}
 function cityNow(){return cityNowOf(S,Date.now());}
 function prayerTimesFor(h,dt){return prayerTimesOf(S,h,dt);}
 function nextPrayer(){return nextPrayerOf(S,Date.now());}
+/* every writer of a prayer setting calls this: re-plans the adhan alarms and the home-screen widget (debounced) */
+let prayerChangeTimer=null;
+function prayerSettingsChanged(){
+  clearTimeout(prayerChangeTimer);
+  prayerChangeTimer=setTimeout(function(){try{if(typeof window!=='undefined'&&typeof window.__rescheduleAdhan==='function')window.__rescheduleAdhan();}catch(e){}},400);
+}
 
 
 /* ---------- events ---------- */
