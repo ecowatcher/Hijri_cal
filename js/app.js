@@ -1244,7 +1244,7 @@ function qbBuild(){
   [['ش',0,' n'],['شر',90,''],['ج',180,''],['غ',270,'']].forEach(l=>{const a=l[1]*Math.PI/180,r=112;
     s+='<text class="qb-let'+l[2]+'" x="'+(r*Math.sin(a)).toFixed(1)+'" y="'+(-r*Math.cos(a)).toFixed(1)+'">'+l[0]+'</text>';});
   s+='<g id="qbNeedle" class="qb-needle"><line class="qb-needle-line" x1="0" y1="-12" x2="0" y2="-128"/>'+
-     '<g transform="translate(0 -150)"><circle class="qb-kaaba-bg" r="19"/><g transform="translate(-14 -14)">'+ic('kaaba',{size:28})+'</g></g></g>'+
+     '<g transform="translate(0 -150)"><g id="qbKaaba"><circle class="qb-kaaba-bg" r="19"/><g transform="translate(-14 -14)">'+ic('kaaba',{size:28})+'</g></g></g></g>'+
      '<circle class="qb-hub" r="9"/>';
   svg.innerHTML=s;QB.built=true;
 }
@@ -1253,6 +1253,7 @@ function qbRender(){
   qbBuild();
   const c=prayCoords();QB.bearing=qiblaBearing(c.lat,c.lng);QB.dist=kaabaDistanceKm(c.lat,c.lng);
   const nd=$('qbNeedle');if(nd)nd.setAttribute('transform','rotate('+QB.bearing.toFixed(1)+')');
+  qbUpright(0);
   QB.raw=null;QB.disp=null;QB.aligned=false;QB.said={al:false,dir:'',b:-1,at:0};qbSay('');
   const dial=$('qbDial');if(dial)dial.style.transform='';
   const cmp=$('qbCompass');if(cmp)cmp.classList.remove('aligned','live');
@@ -1260,6 +1261,8 @@ function qbRender(){
   qbSet('qbMeta',arNum(Math.round(QB.dist).toLocaleString('en-US'))+' كم إلى مكة المكرمة · '+c.n);
   qbSet('qbHint','وجّه أعلى الجوال نحو الشمال، والكعبة على الحلقة تدلّك على القبلة.');
 }
+/* the Kaaba rides the needle and the dial: turn it back by both so it always stands upright */
+function qbUpright(dialDeg){const k=$('qbKaaba');if(k)k.setAttribute('transform','rotate('+(dialDeg-QB.bearing).toFixed(2)+')');}
 function qbFrame(){
   QB.raf=0;if(!qbListening||QB.raw==null)return;
   if(QB.disp==null)QB.disp=QB.raw;
@@ -1267,6 +1270,7 @@ function qbFrame(){
   QB.disp+=Math.abs(d)<.2?d:d*.22;                           // low-pass on the unwrapped angle
   qbHeading=((QB.disp%360)+360)%360;
   const dial=$('qbDial');if(dial)dial.style.transform='rotate('+(-QB.disp).toFixed(2)+'deg)';
+  qbUpright(QB.disp);
   const diff=((QB.bearing-qbHeading)%360+540)%360-180;      // + means turn right
   const ad=Math.abs(diff);
   const al=QB.aligned?ad<7:ad<4.5;                           // a little hysteresis, no flicker at the edge
