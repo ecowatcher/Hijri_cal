@@ -1004,6 +1004,8 @@ bind('optFest','fest');bind('optPay','pay');bind('optNat','nat');bind('optGreg',
 (function(){var sd=$('optSalaryDay');if(sd){sd.value=S.salaryDay;sd.addEventListener('change',function(){var v=parseInt(sd.value,10);if(isNaN(v))v=25;v=Math.min(28,Math.max(1,v));sd.value=v;S.salaryDay=v;store.set('salaryDay',v);render();});}})();
 (function(){var r=$('optReminder');if(r){r.value=S.reminder;r.addEventListener('change',function(){S.reminder=r.value;store.set('reminder',r.value);});}})();
 
+if(!HIJRI_OK&&window.__showRecovery)window.__showRecovery(null,{notice:true,title:'التقويم الهجري غير مدعوم على هذا الجهاز',
+  body:'متصفح الجوال لا يدعم تقويم أم القرى، فقد لا تكون التواريخ الهجرية صحيحة. حدّث «Android System WebView» أو المتصفح من المتجر.'});
 try{render();}catch(e){if(window.__showRecovery)window.__showRecovery(e);}   // a failed first render shows the recovery card, and the rest still starts
 if(cur.y===gregToHijri(dayUTC(today.getFullYear(),today.getMonth(),today.getDate())).y)selKey=null;
 /* ---------- Ramadan mode: suhoor / iftar countdown in the today card ---------- */

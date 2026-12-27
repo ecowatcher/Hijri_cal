@@ -81,8 +81,13 @@ function buildMonth(hy,hm){
   const days=[];let dt=new Date(g1.getTime());
   for(let i=0;i<31;i++){const h=gregToHijri(dt);if(h.y!==hy||h.m!==hm)break;
     days.push({hd:h.d,greg:new Date(dt.getTime())});dt=new Date(dt.getTime()+86400000);}
+  if(!days.length)for(let i=0;i<29;i++)days.push({hd:i+1,greg:new Date(g1.getTime()+i*86400000)});   // no calendar data: approximate rather than crash
   return{lead:g1.getUTCDay(),days};
 }
+/* the Umm al-Qura calendar comes from the engine's Intl data; an engine without it silently falls back to the
+   Gregorian calendar, so check once against a known date (app.js warns the user when this is false) */
+const HIJRI_OK=(function(){try{if(fmtH.resolvedOptions().calendar!=='islamic-umalqura')return false;
+  const h=gregToHijri(dayUTC(2026,5,16));return h.y===1448&&h.m===1&&h.d===1;}catch(e){return false;}})();
 function buildGregMonth(gy,gm0){
   const first=dayUTC(gy,gm0,1);
   const days=[];let dt=new Date(first.getTime());
