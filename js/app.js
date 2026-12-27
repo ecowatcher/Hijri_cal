@@ -1109,7 +1109,7 @@ function qbBuild(){
   [['ش',0,' n'],['شر',90,''],['ج',180,''],['غ',270,'']].forEach(l=>{const a=l[1]*Math.PI/180,r=112;
     s+='<text class="qb-let'+l[2]+'" x="'+(r*Math.sin(a)).toFixed(1)+'" y="'+(-r*Math.cos(a)).toFixed(1)+'">'+l[0]+'</text>';});
   s+='<g id="qbNeedle" class="qb-needle"><line class="qb-needle-line" x1="0" y1="-12" x2="0" y2="-128"/>'+
-     '<g transform="translate(0 -150)"><circle class="qb-kaaba-bg" r="19"/><g transform="translate(-12 -12)">'+ic('kaaba',{size:24})+'</g></g></g>'+
+     '<g transform="translate(0 -150)"><circle class="qb-kaaba-bg" r="19"/><g transform="translate(-14 -14)">'+ic('kaaba',{size:28})+'</g></g></g>'+
      '<circle class="qb-hub" r="9"/>';
   svg.innerHTML=s;QB.built=true;
 }

@@ -109,6 +109,9 @@ button{color:inherit;}
 .trail .tqi{width:20px;height:20px;}
 .chev .tqi{width:16px;height:16px;}
 .tag .tqi,.season .tqi{width:16px;height:16px;}
+/* optical weight: under 20px the 1.75 grid stroke falls below 1.4px on screen; keep small icons near 1.5px like the 22–24px ones */
+.tag .tqi,.season .tqi,.hchip .tqi,.chev .tqi,.sico .tqi{stroke-width:2.25;}
+.ds-note-lab .tqi,.city-chip .tqi,.mtitle .chev .tqi{stroke-width:2;}
 .tc-ramadan span{display:inline-flex;align-items:center;gap:6px;}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 .num,.cell .hd,.cell .gd,.tp-t,.dp-t,.ev .badge .d,.daycount,.qb-deg,.ver-val{font-variant-numeric:tabular-nums;}
@@ -238,7 +241,7 @@ button{color:inherit;}
 .set-row + .set-row::before{content:'';position:absolute;top:0;right:44px;left:0;height:1px;background:var(--line);}
 .set-row .txt{flex:1;min-width:0;}
 .set-row .lead{flex:none;width:32px;height:32px;border-radius:var(--r-xs);display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink);}
-.set-row .lead .tqi{width:18px;height:18px;}
+.set-row .lead .tqi{width:20px;height:20px;stroke-width:1.85;}
 .lead.gold{background:var(--gold-soft);color:var(--gold-ink);}
 .lead.green{background:var(--nat-soft);color:var(--nat);}
 .lead.slate{background:var(--pay-soft);color:var(--pay);}
@@ -427,7 +430,7 @@ button{color:inherit;}
 .display{font-family:var(--ff-display);font-weight:700;}
 #bigTitle{font-size:34px;line-height:1.35;padding:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #bigTitle.yr{font-size:28px;}
-.mtitle .chev{color:var(--ink3);display:inline-grid;place-items:center;}
+.mtitle .chev{color:var(--ink3);display:inline-grid;place-items:center;transform:translateY(5px);}   /* sit on the body of the Amiri title, not its ascender line */
 .mtitle .chev .tqi{width:18px;height:18px;}
 .cal-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 4px 14px;}
 .cal-sub .subtitle{margin:0;}
