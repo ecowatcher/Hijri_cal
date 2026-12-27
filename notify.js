@@ -182,32 +182,37 @@
 
     /* ---------- in-app APK update ----------
        Each push to main publishes a GitHub Release (tag v<version>.<build>, asset taqweemi.apk).
-       On launch and on resume (at most every 6 h) compare the latest release's build number with this
-       APK's build.json; if newer, show a bar; "تحديث الآن" downloads the APK and opens Android's installer. */
+       On launch and on resume (at most every 6 h, remembered across launches) compare the latest release's build
+       number with this APK's build.json; if newer, show a bar; "تحديث الآن" downloads the APK and opens Android's
+       installer. The download is followed by a controller that outlives the bar: closing the bar hides it, and a
+       second download is never started while one is running. */
     var Updater = (C.registerPlugin ? C.registerPlugin('Updater') : (C.Plugins && C.Plugins.Updater)) || null;
     var RELEASES = 'https://api.github.com/repos/ecowatcher/Taqweemi/releases/latest';
-    var lastUpdCheck = 0, updBar = null;
+    var CHECK_KEY = 'apkUpdCheckAt';
+    var updBar = null;
     function arDigits(s) { return String(s).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+    function lastCheck() { try { return Number(localStorage.getItem(CHECK_KEY)) || 0; } catch (e) { return 0; } }
+    function noteCheck() { try { localStorage.setItem(CHECK_KEY, String(Date.now())); } catch (e) {} }
     async function myBuild() {
       try { var r = await fetch('build.json', { cache: 'no-store' }); if (r.ok) return await r.json(); } catch (e) {}
       return null;
     }
-    // returns 'update' (bar shown), 'latest', 'error' or 'skip'
+    // returns 'update' (bar shown), 'latest', 'error', 'ratelimited' or 'skip'
     async function checkApkUpdate(force) {
       if (!Updater) return 'skip';
-      if (updBar) return 'update';
+      if (updBar) { updBar.hidden = false; return 'update'; }
       if (!navigator.onLine) return 'error';
-      if (!force && Date.now() - lastUpdCheck < 6 * 3600000) return 'skip';
-      lastUpdCheck = Date.now();
+      if (!force && Date.now() - lastCheck() < 6 * 3600000) return 'skip';
+      noteCheck();
       var me = await myBuild(); if (!me || !me.build) return 'skip';  // local/dev build: nothing to compare
       try {
         var r = await fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+        if (r.status === 403 || r.status === 429) return 'ratelimited';   // GitHub's limit for anonymous checks (shared mobile IPs)
         if (!r.ok) return 'error';
         var j = await r.json();
-        var m = /^v[\d.]*?\.(\d+)$/.exec(j.tag_name || ''); if (!m) return 'error';
-        var build = parseInt(m[1], 10);
-        var asset = (j.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
-        if (build > me.build && asset) { showApkBar(j.tag_name.slice(1), asset.browser_download_url); return 'update'; }
+        var build = parseReleaseBuild(j.tag_name); if (build == null) return 'error';
+        var url = pickApkAsset(j.assets);                                 // only an .apk from this repo's releases
+        if (build > Number(me.build) && url) { showApkBar(String(j.tag_name).slice(1), url); return 'update'; }
         return 'latest';
       } catch (e) { return 'error'; }
     }
@@ -217,45 +222,58 @@
       var t = el('div'); t.className = 'upd-t'; t.textContent = 'تحديث جديد للتطبيق · الإصدار ' + arDigits(ver);
       var go = el('button'); go.className = 'upd-go'; go.textContent = 'تحديث الآن';
       var x = el('button'); x.className = 'upd-x'; x.setAttribute('aria-label', 'لاحقًا'); x.textContent = '✕';
-      x.addEventListener('click', function () { clearInterval(timer); updBar.remove(); updBar = null; });
-      var state = 'idle', timer = null;
+      var state = 'idle', timer = null;          // idle → busy → ready | browser
+      x.addEventListener('click', function () {
+        if (state === 'busy') { updBar.hidden = true; return; }      // keep following the download; the bar comes back when it's ready
+        clearInterval(timer); updBar.remove(); updBar = null;
+      });
       function viaBrowser() {                       // the phone's browser downloads it with its own downloader
         if (Updater.openInBrowser) Updater.openInBrowser({ url: url }).catch(function () { window.open(url, '_system'); });
         else window.open(url, '_system');
       }
       function stalled(msg) {
         clearInterval(timer); state = 'browser'; go.disabled = false; go.textContent = msg || 'نزّل من المتصفح';
+        if (updBar) updBar.hidden = false;
+      }
+      function install() {
+        var p; try { p = Updater.install(); } catch (e) { p = Promise.reject(e); }
+        Promise.resolve(p).catch(function () {
+          stalled('نزّل من المتصفح');
+          if (typeof toast === 'function') toast('تعذّر فتح المثبّت. اسمح لتقويمي بتثبيت التطبيقات من إعدادات الجوال، أو نزّل من المتصفح');
+        });
+      }
+      function ready() { clearInterval(timer); state = 'ready'; go.textContent = 'تثبيت'; go.disabled = false; if (updBar) updBar.hidden = false; install(); }
+      function watch(id) {
+        var lastDone = 0, lastMove = Date.now();
+        clearInterval(timer);
+        timer = setInterval(async function () {
+          try {
+            var p = await Updater.progress({ id: id });
+            var done = p.done || 0;
+            if (done > lastDone) { lastDone = done; lastMove = Date.now(); }
+            if (p.status === 'done') ready();
+            else if (p.status === 'failed' || p.status === 'unknown' || p.status === 'idle') stalled('تعذّر التنزيل · نزّل من المتصفح');
+            else if (Date.now() - lastMove > 20000) {
+              // nothing arrived for 20 s (queued, paused or waiting for a network): stop and offer the browser
+              if (Updater.cancel) Updater.cancel({ id: id }).catch(function () {});
+              stalled('التنزيل متوقف · نزّل من المتصفح');
+            } else if (p.total > 0) go.textContent = 'جاري التنزيل ' + arDigits(Math.round(done * 100 / p.total)) + '٪';
+            else if (done > 0) go.textContent = 'جاري التنزيل ' + arDigits((done / 1048576).toFixed(1)) + ' م.ب';
+            else go.textContent = 'بانتظار بدء التنزيل…';
+          } catch (e) { stalled('نزّل من المتصفح'); }
+        }, 700);
       }
       go.addEventListener('click', async function () {
-        if (state === 'ready') { Updater.install(); return; }
+        if (state === 'ready') { install(); return; }
         if (state === 'browser') { viaBrowser(); return; }
-        if (state !== 'idle') return;
+        if (state !== 'idle') return;                // double taps
         state = 'busy'; go.disabled = true; go.textContent = 'جاري التنزيل…';
         try {
+          // a download from earlier in this app session may still be running natively: follow it, never start a second
+          var now = null; try { now = await Updater.progress({ id: 1 }); } catch (e) {}
+          if (now && now.status === 'running') { watch(1); return; }
           var d = await Updater.download({ url: url });
-          var lastDone = 0, lastMove = Date.now();
-          timer = setInterval(async function () {
-            try {
-              var p = await Updater.progress({ id: d.id });
-              var done = p.done || 0;
-              if (done > lastDone) { lastDone = done; lastMove = Date.now(); }
-              if (p.status === 'done') {
-                clearInterval(timer); state = 'ready'; go.textContent = 'تثبيت'; go.disabled = false; Updater.install();
-              } else if (p.status === 'failed' || p.status === 'unknown') {
-                stalled('تعذّر التنزيل · نزّل من المتصفح');
-              } else if (Date.now() - lastMove > 20000) {
-                // nothing arrived for 20 s (queued, paused or waiting for a network): stop and offer the browser
-                if (Updater.cancel) Updater.cancel({ id: d.id }).catch(function () {});
-                stalled('التنزيل متوقف · نزّل من المتصفح');
-              } else if (p.total > 0) {
-                go.textContent = 'جاري التنزيل ' + arDigits(Math.round(done * 100 / p.total)) + '٪';
-              } else if (done > 0) {
-                go.textContent = 'جاري التنزيل ' + arDigits((done / 1048576).toFixed(1)) + ' م.ب';
-              } else {
-                go.textContent = 'بانتظار بدء التنزيل…';
-              }
-            } catch (e) { stalled('نزّل من المتصفح'); }
-          }, 700);
+          watch(d && d.id != null ? d.id : 1);
         } catch (e) { stalled('نزّل من المتصفح'); }
       });
       updBar.append(t, go, x); document.body.appendChild(updBar);

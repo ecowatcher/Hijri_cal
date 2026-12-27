@@ -1073,7 +1073,7 @@ const APP_VERSION='4.11';
     let res='skip';
     try{if(typeof window.__checkApkUpdate==='function')res=await window.__checkApkUpdate();
       if(res==='skip'&&typeof window.__checkWebUpdate==='function')res=await window.__checkWebUpdate();}catch(e){res='error';}
-    const msg=res==='update'?'فيه إصدار جديد، اضغط «تحديث الآن» تحت':res==='latest'?'عندك آخر إصدار':res==='error'?'تعذّر البحث، تأكد من الإنترنت':'عندك آخر إصدار';
+    const msg=res==='update'?'فيه إصدار جديد، اضغط «تحديث الآن» تحت':res==='latest'?'عندك آخر إصدار':res==='ratelimited'?'خادم التحديثات مشغول الآن، حاول بعد ساعة':res==='error'?'تعذّر البحث، تأكد من الإنترنت':'عندك آخر إصدار';
     sub.textContent=msg;toast(msg);busy=false;
   });
 })();
