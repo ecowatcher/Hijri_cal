@@ -1343,7 +1343,7 @@ const APP_VERSION='5.0';
 (function(){
   const vEl=$('aboutVer'),row=$('rowCheckUpd'),sub=$('checkUpdSub');if(!vEl||!row)return;
   vEl.textContent=arNum(APP_VERSION);
-  fetch('build.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(b&&b.version)vEl.textContent=arNum(String(b.version));}).catch(()=>{});
+  if(IS_NATIVE)fetch('build.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{if(b&&b.version)vEl.textContent=arNum(String(b.version));}).catch(()=>{});   // build.json exists only in the APK
   let busy=false;
   row.addEventListener('click',async()=>{
     if(busy)return;busy=true;sub.textContent='جاري البحث…';
