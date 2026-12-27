@@ -17,7 +17,12 @@ function nextPrayer(){const cn=cityNow();const y=cn.getUTCFullYear(),m=cn.getUTC
   return{key:'fajr',name:'الفجر',mins:Math.round((24-nowH+t2.fajr)*60),tomorrow:true};
 }
 function prayCountdown(mins){return mins>=60?('بعد '+arNum(Math.floor(mins/60))+':'+arNum(String(mins%60).padStart(2,'0'))):('بعد '+arNum(mins)+' دقيقة');}
-function applyTheme(){const h=document.documentElement;if(S.theme==='auto')h.removeAttribute('data-theme');else h.setAttribute('data-theme',S.theme);}
+/* Theme: the one place the resolved theme is known. 'auto' follows the system and updates live. */
+const darkMQ=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function resolvedTheme(){return (S.theme==='light'||S.theme==='dark')?S.theme:((darkMQ&&darkMQ.matches)?'dark':'light');}
+function applyTheme(){const h=document.documentElement;const t=resolvedTheme();h.setAttribute('data-theme',t);window.__theme=t;
+  const bg=getComputedStyle(h).getPropertyValue('--bg').trim();if(bg)document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.setAttribute('content',bg));}
+if(darkMQ){const onMQ=()=>{if(S.theme==='auto')applyTheme();};if(darkMQ.addEventListener)darkMQ.addEventListener('change',onMQ);else if(darkMQ.addListener)darkMQ.addListener(onMQ);}
 applyTheme();
 
 /* ---------- platform ---------- */
@@ -35,10 +40,20 @@ const cleanTxt=v=>String(v==null?'':v).replace(/[<>]/g,''); // user text is show
 let userEvents=store.get('userEvents',[]).map(u=>Object.assign({},u,{t:cleanTxt(u.t)})); // [{d:'YYYY-M-D', t:'title', c:'colorKey'}]
 let userLeaves=store.get('userLeaves',[]).map(u=>Object.assign({},u,{t:cleanTxt(u.t)})); // [{s:'YYYY-MM-DD', e:'YYYY-MM-DD', t, c}]
 let dayNotes=store.get('dayNotes',{});     // {'YYYY-M-D': 'note text'}
-const MARK_COLORS={v:'#7c4dff',b:'#0a71ba',t:'#43bda7',o:'#d9822b',r:'#c0392b'};
-function mcol(c){return MARK_COLORS[c]||MARK_COLORS.v;}
+/* personal colours: stored keys stay the same; the hues are CSS tokens (--p-<key>, -soft, -ink) so both themes stay legible */
+const MARK_COLORS={v:'var(--p-v)',b:'var(--p-b)',t:'var(--p-t)',o:'var(--p-o)',r:'var(--p-r)'};
+function mkey(c){return MARK_COLORS[c]?c:'v';}
+function mcol(c){return 'var(--p-'+mkey(c)+')';}
+function mcolSoft(c){return 'var(--p-'+mkey(c)+'-soft)';}
+function mcolInk(c){return 'var(--p-'+mkey(c)+'-ink)';}
+/* resolve a 'var(--x)' colour for canvas drawing */
+function cssColor(v){const m=/^var\((--[\w-]+)\)$/.exec(v||'');return m?(getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim()||'#888'):v;}
+/* seasons: colour through tokens, icon by key */
+const SEASON_KEY={'الربيع':'spring','الصيف':'summer','الخريف':'autumn','الشتاء':'winter'};
+function seasonKey(dt){return SEASON_KEY[seasonOf(dt.getUTCMonth(),dt.getUTCDate()).n]||'winter';}
+function seasonVar(dt){return 'var(--season-'+seasonKey(dt)+')';}
 function hijriToGreg(hy,hm,hd){return new Date(firstGregOfHijri(hy,hm).getTime()+(hd-1)*86400000);}
-const LEAVE_COLORS={g:{dot:'#1b8a6b',soft:'rgba(27,138,107,.22)'},o:{dot:'#d9822b',soft:'rgba(217,130,43,.22)'},v:{dot:'#7c4dff',soft:'rgba(124,77,255,.22)'},r:{dot:'#c0392b',soft:'rgba(192,57,43,.20)'}};
+const LEAVE_COLORS={g:{dot:'var(--p-g)',soft:'var(--p-g-soft)',ink:'var(--p-g-ink)'},o:{dot:'var(--p-o)',soft:'var(--p-o-soft)',ink:'var(--p-o-ink)'},v:{dot:'var(--p-v)',soft:'var(--p-v-soft)',ink:'var(--p-v-ink)'},r:{dot:'var(--p-r)',soft:'var(--p-r-soft)',ink:'var(--p-r-ink)'}};
 function lcol(c){return LEAVE_COLORS[c]||LEAVE_COLORS.g;}
 function isoKey(dt){return dt.getUTCFullYear()+'-'+String(dt.getUTCMonth()+1).padStart(2,'0')+'-'+String(dt.getUTCDate()).padStart(2,'0');}
 function leaveAt(dt){const iso=isoKey(dt);return userLeaves.find(L=>L.s<=iso&&iso<=L.e)||null;}
@@ -74,7 +89,6 @@ function renderTodayCard(){
   const card=$('todayCard');if(!card)return;
   const dt=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());
   const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());
-  const sline=seasonLine(dt);
   const hStr=arNum(cur.d)+' '+HMONTHS[cur.m-1]+' '+arNum(cur.y)+' هـ';
   const gStr=WDAYS[dt.getUTCDay()]+'، '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+' م';
   const nx=nextEvent();
@@ -92,7 +106,7 @@ function renderTodayCard(){
     prayHtml+=ramadanLine();}
   card.innerHTML=
     '<div class="tc-top"><div><div class="tc-h">'+hStr+'</div><div class="tc-g">'+gStr+'</div></div>'+
-    '<span class="tc-season" style="background:'+sline+'22;color:'+sline+'">'+ses.i+' '+ses.n+'</span></div>'+
+    '<span class="tc-season">'+ses.i+' '+ses.n+'</span></div>'+
     nextHtml+prayHtml;
   card.hidden=false;
   card.onclick=()=>{focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());selKey=gkey(focal);if(mode!=='month'){mode='month';}showTab('cal');render();openDay(cur,focal,eventsFor(cur,focal));};
@@ -190,13 +204,13 @@ function renderWheel(yg){
   if(hijri){
     const hy=gregToHijri(focal).y;
     for(let m=1;m<=12;m++){const b=buildMonth(hy,m);const mid=b.days[Math.floor(b.days.length/2)].greg;
-      months.push({label:HMON_WHEEL[m-1],color:seasonLine(mid),jump:firstGregOfHijri(hy,m)});}
+      months.push({label:HMON_WHEEL[m-1],color:seasonVar(mid),jump:firstGregOfHijri(hy,m)});}
     if(hy===cur.y){curIdx=cur.m-1;const dim=buildMonth(hy,cur.m).days.length;curFrac=(cur.d-0.5)/dim;}
     centerBig=arNum(cur.d); centerSub=HMONTHS[cur.m-1];
   }else{
     const gy=focal.getUTCFullYear();
     for(let m0=0;m0<12;m0++){const mid=dayUTC(gy,m0,15);
-      months.push({label:GMONTHS[m0],color:seasonLine(mid),jump:dayUTC(gy,m0,1)});}
+      months.push({label:GMONTHS[m0],color:seasonVar(mid),jump:dayUTC(gy,m0,1)});}
     if(gy===today.getFullYear()){curIdx=today.getMonth();const dim=new Date(gy,today.getMonth()+1,0).getDate();curFrac=(today.getDate()-0.5)/dim;}
     centerBig=String(today.getDate()); centerSub=GMONTHS[today.getMonth()];
   }
@@ -207,7 +221,7 @@ function renderWheel(yg){
     const col=months[i].color;
     segs+='<path class="wh-seg" data-i="'+i+'" d="'+arcPath(cx,cy,rO,rI,a0,a1)+'" fill="'+col+'" fill-opacity="'+(isCur?'0.95':'0.20')+'" stroke="var(--surface)" stroke-width="2"></path>';
     const [lx,ly]=polar(cx,cy,(rO+rI)/2,mid);
-    labels+='<text x="'+lx.toFixed(1)+'" y="'+(ly+3.5).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(isCur?'#fff':'var(--ink)')+'">'+months[i].label+'</text>';
+    labels+='<text x="'+lx.toFixed(1)+'" y="'+(ly+3.5).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(isCur?'var(--on-solid)':'var(--ink)')+'">'+months[i].label+'</text>';
   }
   // today marker
   let marker='';
@@ -249,13 +263,13 @@ function renderStats(yg){
   });
   const cards=[
     {n:days.length,l:'إجمالي الأيام',c:'var(--accent)'},
-    {n:nSchool,l:'أيام إجازات المدارس',c:'#00a7e2'},
+    {n:nSchool,l:'أيام إجازات المدارس',c:'var(--school)'},
     {n:nWeekend,l:'أيام نهاية الأسبوع',c:'var(--weekend-ink)'},
     {n:nPay,l:'مرّات صرف الرواتب',c:'var(--pay)'},
     {n:nFest,l:'مناسبات دينية',c:'var(--fest)'},
     {n:nNat,l:'مناسبات وطنية',c:'var(--nat)'},
-    {n:nUser,l:'مناسباتي الخاصة',c:'#7c4dff'},
-    {n:nLeaveDays,l:'أيام إجازاتي',c:'#d9822b'},
+    {n:nUser,l:'مناسباتي الخاصة',c:'var(--user)'},
+    {n:nLeaveDays,l:'أيام إجازاتي',c:'var(--p-o)'},
     {n:nNotes,l:'أيام بها ملاحظات',c:'var(--ink3)'},
   ];
   const wrap=document.createElement('div');
@@ -305,7 +319,7 @@ function renderOverview(yg){
       const userEv=evs.some(e=>e.type==='u');
       const Lv=leaveAt(d.greg);
       let bg='',full=false;
-      if(isSchool(d.h,d.greg))bg='rgba(0,167,226,.22)';
+      if(isSchool(d.h,d.greg))bg='var(--school-soft)';
       if(Lv && !occ && !isPay)bg=lcol(Lv.c).soft;
       if(isPay){bg='var(--pay)';full=true;}            // الراتب يملأ الخلية
       if(occ){bg=(occ.type==='n')?'var(--nat)':'var(--fest)';full=true;}  // المناسبة تملأ الخلية
@@ -313,7 +327,7 @@ function renderOverview(yg){
       cell.className='oc'+((wd===5||wd===6)?' we':'')+(k===todayKey?' today':'')+(full?' full':'');
       cell.style.gridRow=(ri+2);cell.style.gridColumn=(col+2);
       if(bg)cell.style.background=bg;
-      cell.style.borderBottomColor=seasonLine(d.greg);   // الفصل كخط سفلي
+      cell.style.borderBottomColor=seasonVar(d.greg);   // الفصل كخط سفلي
       // personal mark box under each day
       const uEv=evs.find(e=>e.type==='u');
       const hasNote=!!dayNotes[k];
@@ -329,11 +343,11 @@ function renderOverview(yg){
   // legend
   const lg=document.createElement('div');lg.className='legend ov-legend';
   lg.innerHTML=
-    '<span class="lg"><i class="line" style="background:#43bda7"></i>الربيع</span>'+
-    '<span class="lg"><i class="line" style="background:#ef4444"></i>الصيف</span>'+
-    '<span class="lg"><i class="line" style="background:#f59e0b"></i>الخريف</span>'+
-    '<span class="lg"><i class="line" style="background:#0a71ba"></i>الشتاء</span>'+
-    (S.school?'<span class="lg"><i style="background:rgba(0,167,226,.5)"></i>إجازات المدارس</span>':'')+
+    '<span class="lg"><i class="line" style="background:var(--season-spring)"></i>الربيع</span>'+
+    '<span class="lg"><i class="line" style="background:var(--season-summer)"></i>الصيف</span>'+
+    '<span class="lg"><i class="line" style="background:var(--season-autumn)"></i>الخريف</span>'+
+    '<span class="lg"><i class="line" style="background:var(--season-winter)"></i>الشتاء</span>'+
+    (S.school?'<span class="lg"><i style="background:var(--school)"></i>إجازات المدارس</span>':'')+
     (S.nat?'<span class="lg"><i style="background:var(--nat)"></i>مناسبة رسمية/وطنية</span>':'')+
     (S.fest?'<span class="lg"><i style="background:var(--fest)"></i>مناسبة دينية</span>':'')+
     (S.pay?'<span class="lg"><i style="background:var(--pay)"></i>الرواتب</span>':'')+
@@ -432,11 +446,11 @@ function openDay(h,dt,evs){
   const wd=dt.getUTCDay();
   if(wd===5||wd===6)tg.innerHTML+='<span class="tag w">نهاية الأسبوع</span>';
   evs.forEach(e=>{
-    if(e.type==='u')tg.innerHTML+='<span class="tag" style="background:'+mcol(e.c)+'22;color:'+mcol(e.c)+'">'+e.label+'</span>';
+    if(e.type==='u')tg.innerHTML+='<span class="tag" style="background:'+mcolSoft(e.c)+';color:'+mcolInk(e.c)+'">'+e.label+'</span>';
     else tg.innerHTML+='<span class="tag '+e.type+'">'+e.label+'</span>';
   });
   const Lv=leaveAt(dt);
-  if(Lv)tg.innerHTML+='<span class="tag" style="background:'+lcol(Lv.c).soft+';color:'+lcol(Lv.c).dot+'">🏖 '+Lv.t+'</span>';
+  if(Lv)tg.innerHTML+='<span class="tag" style="background:'+lcol(Lv.c).soft+';color:'+lcol(Lv.c).ink+'">🏖 '+Lv.t+'</span>';
   $('dsWeekday').textContent=WDAYS[wd];
   $('dsGregFull').textContent=dt.getUTCDate()+'/'+(dt.getUTCMonth()+1)+'/'+dt.getUTCFullYear();
   const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());$('dsSeason').textContent=ses.i+' '+ses.n;
@@ -556,7 +570,7 @@ function drawShareImage(h,dt){
   ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='600 38px system-ui,"Segoe UI"';
   ctx.fillText('☾ التقويم الهجري · أم القرى',cx,150);
   // season chip
-  const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());const sc=seasonLine(dt);
+  const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());const sc=cssColor(seasonVar(dt));
   ctx.font='700 34px system-ui';const sw=ctx.measureText(ses.i+' '+ses.n).width+70;
   ctx.fillStyle=sc;roundRect(ctx,cx-sw/2,210,sw,64,32);ctx.fill();
   ctx.fillStyle='#fff';ctx.fillText(ses.i+' '+ses.n,cx,254);
@@ -575,8 +589,8 @@ function drawShareImage(h,dt){
   const evs=eventsFor(h,dt).slice(0,3);const Lv=leaveAt(dt);
   let yy=980;
   const items=[];
-  evs.forEach(e=>items.push({t:e.label,c:e.type==='n'?'#ff6b6b':(e.type==='f'?'#43bda7':(e.type==='p'?'#cbd5e1':mcol(e.c||'v')))}));
-  if(Lv)items.push({t:'🏖 '+Lv.t,c:lcol(Lv.c).dot});
+  evs.forEach(e=>items.push({t:e.label,c:e.type==='n'?'#ff6b6b':(e.type==='f'?'#43bda7':(e.type==='p'?'#cbd5e1':cssColor(mcol(e.c||'v'))))}));
+  if(Lv)items.push({t:'🏖 '+Lv.t,c:cssColor(lcol(Lv.c).dot)});
   const note=dayNotes[gkey(dt)];
   items.slice(0,4).forEach(it=>{
     ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(cx+300,yy-14,12,0,Math.PI*2);ctx.fill();
@@ -680,7 +694,7 @@ function renderMyLeaves(){
     const sh=gregToHijri(sdt),eh=gregToHijri(edt);
     const days=Math.round((edt-sdt)/86400000)+1;
     const row=document.createElement('div');row.className='ev';
-    row.innerHTML='<div class="badge" style="background:'+lcol(L.c).soft+';color:'+lcol(L.c).dot+'"><div class="d">'+days+'</div><div class="mo">يوم</div></div>'+
+    row.innerHTML='<div class="badge" style="background:'+lcol(L.c).soft+';color:'+lcol(L.c).ink+'"><div class="d">'+days+'</div><div class="mo">يوم</div></div>'+
       '<div class="meta" style="flex:1"><div class="t">'+L.t+'</div><div class="s">'+sdt.getUTCDate()+' '+GMONTHS[sdt.getUTCMonth()].slice(0,3)+' – '+edt.getUTCDate()+' '+GMONTHS[edt.getUTCMonth()].slice(0,3)+' '+edt.getUTCFullYear()+' · '+arNum(sh.d)+' '+HMONTHS[sh.m-1].split(' ')[0]+' – '+arNum(eh.d)+' '+HMONTHS[eh.m-1].split(' ')[0]+' هـ</div></div>'+
       '<button class="del" aria-label="حذف">✕</button>';
     row.querySelector('.del').addEventListener('click',()=>{
