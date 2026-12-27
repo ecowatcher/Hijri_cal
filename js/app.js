@@ -71,6 +71,19 @@ function seasonIcon(dt,o){return '<span class="sico" style="color:'+seasonVar(dt
 /* bind only if the element exists: a missing element must never stop the rest of the app from starting */
 function on(id,evt,fn){const el=document.getElementById(id);if(el)el.addEventListener(evt,fn);return el;}
 function gkey(dt){return dt.getUTCFullYear()+'-'+(dt.getUTCMonth()+1)+'-'+dt.getUTCDate();}
+/* keyboard and screen readers: a day's full name (what the dots and tints only show), and the clickable rows as buttons.
+   Names go in with setAttribute, so user titles need no escaping there. */
+function dayLabel(h,dt,evs){const L=leaveAt(dt);
+  return arNum(h.d)+' '+HMONTHS[h.m-1]+' '+arNum(h.y)+' هـ، '+WDAYS[dt.getUTCDay()]+' '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+
+    (evs.length?'، '+evs.map(e=>e.label).join('، '):'')+(L?'، إجازة: '+L.t:'')+(dayNotes[gkey(dt)]?'، فيه ملاحظة':'');}
+function rowButton(row,fk,label,h,dt,dc){row.setAttribute('role','button');row.tabIndex=0;row.dataset.fk=fk;
+  row.setAttribute('aria-label',label+'، '+arNum(h.d)+' '+HMONTHS[h.m-1]+'، '+WDAYS[dt.getUTCDay()]+' '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'، '+dc.t);}
+/* one Enter/Space handler for every role=button that is not a real <button> (rows, year cards, SVG wheel segments) */
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.repeat||(e.key!=='Enter'&&e.key!==' '))return;
+  const t=e.target;if(!t||!t.getAttribute||t.getAttribute('role')!=='button'||/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(t.tagName))return;
+  e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+});
 
 let mode='month';
 let yearMode=store.get('yearMode','matrix');if(['matrix','grid','wheel','stats'].indexOf(yearMode)<0)yearMode='matrix';
@@ -193,7 +206,8 @@ function miniCard(title,lead,items,isCur){
     const dot=col?'<i class="md" style="background:'+col+'"></i>':'';
     h+='<span class="'+cls+'">'+o.label+dot+'</span>';});
   h+='</div>';
-  const card=document.createElement('div');card.className='mini'+(isCur?' cur':'');card.innerHTML=h;return card;
+  const card=document.createElement('div');card.className='mini'+(isCur?' cur':'');card.innerHTML=h;
+  card.setAttribute('role','button');card.tabIndex=0;card.setAttribute('aria-label','افتح شهر '+title+(isCur?'، الشهر الحالي':''));return card;
 }
 function renderYear(){
   setChrome(true);
@@ -275,9 +289,9 @@ function renderWheel(yg){
     const a0=i*30,a1=a0+30,mid=a0+15;
     const isCur=(i===curIdx);
     const col=months[i].color;
-    segs+='<path class="wh-seg" data-i="'+i+'" d="'+arcPath(cx,cy,rO,rI,a0,a1)+'" fill="'+col+'" fill-opacity="'+(isCur?'0.95':'0.20')+'" stroke="var(--surface)" stroke-width="2"></path>';
+    segs+='<path class="wh-seg" data-i="'+i+'" role="button" tabindex="0" aria-label="'+esc('افتح شهر '+(hijri?HMONTHS[i]:GMONTHS[i])+(isCur?'، الشهر الحالي':''))+'" d="'+arcPath(cx,cy,rO,rI,a0,a1)+'" fill="'+col+'" fill-opacity="'+(isCur?'0.95':'0.20')+'" stroke="var(--surface)" stroke-width="2"></path>';
     const [lx,ly]=polar(cx,cy,(rO+rI)/2,mid);
-    labels+='<text x="'+lx.toFixed(1)+'" y="'+(ly+3.5).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(isCur?'var(--on-solid)':'var(--ink)')+'">'+months[i].label+'</text>';
+    labels+='<text aria-hidden="true" x="'+lx.toFixed(1)+'" y="'+(ly+3.5).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(isCur?'var(--on-solid)':'var(--ink)')+'">'+months[i].label+'</text>';
   }
   // today marker
   let marker='';
@@ -361,10 +375,13 @@ function renderOverview(yg){
   for(let c=0;c<ncols;c++){const hd=document.createElement('div');const wd=c%7;
     hd.className='hd'+((wd===5||wd===6)?' we':'');hd.textContent=MDOW[wd];
     hd.style.gridRow='1';hd.style.gridColumn=(c+2);frag.appendChild(hd);}
-  // rows
+  // rows (keyboard: the month names are buttons; the days are one tab stop, moved with the arrow keys)
+  const keyMap=[];let firstTab=null;
   rows.forEach((r,ri)=>{
     const lab=document.createElement('div');lab.className='mlab';lab.textContent=r.label;
+    lab.setAttribute('role','button');lab.tabIndex=0;lab.setAttribute('aria-label','افتح شهر '+r.label);
     lab.style.gridRow=(ri+2);lab.style.gridColumn='1';lab.title='افتح الشهر';
+    keyMap[ri]=[];
     lab.addEventListener('click',()=>{mode='month';focal=r.jump;selKey=null;render();});
     frag.appendChild(lab);
     r.days.forEach((d,idx)=>{
@@ -391,9 +408,31 @@ function renderOverview(yg){
       cell.innerHTML='<span class="n">'+d.num+'</span>'+
         (S.greg?'<span class="g">'+d.sub+'</span>':'')+
         '<span class="mbox'+(markColor?(' filled" style="background:'+markColor+'"'):'"')+'></span>';
+      cell.setAttribute('role','button');cell.tabIndex=-1;cell.dataset.fk='day:'+k;cell.dataset.r=ri;cell.dataset.c=col;
+      cell.setAttribute('aria-label',dayLabel(d.h,d.greg,evs));if(k===todayKey){cell.setAttribute('aria-current','date');firstTab=cell;}
+      keyMap[ri].push({c:col,el:cell});
       cell.addEventListener('click',()=>{selKey=k;openDay(d.h,d.greg,evs);});
       frag.appendChild(cell);
     });
+  });
+  (firstTab||(keyMap[0]&&keyMap[0][0]&&keyMap[0][0].el)||{}).tabIndex=0;
+  grid.addEventListener('keydown',e=>{
+    const el=e.target.closest&&e.target.closest('.oc');if(!el)return;
+    const r=+el.dataset.r,c=+el.dataset.c,row=keyMap[r],i=row.findIndex(x=>x.el===el);
+    const near=rr=>{const R=keyMap[rr];if(!R||!R.length)return null;return R.reduce((b,x)=>Math.abs(x.c-c)<Math.abs(b.c-c)?x:b).el;};
+    const step=d=>{const j=i+d;if(row[j])return row[j].el;const R=keyMap[r+d];return R&&R.length?(d>0?R[0]:R[R.length-1]).el:null;};
+    let t;
+    switch(e.key){
+      case 'ArrowLeft':t=step(1);break;     // right-to-left: the next day is on the left
+      case 'ArrowRight':t=step(-1);break;
+      case 'ArrowDown':t=near(r+1);break;
+      case 'ArrowUp':t=near(r-1);break;
+      case 'Home':t=row[0].el;break;
+      case 'End':t=row[row.length-1].el;break;
+      default:return;
+    }
+    e.preventDefault();
+    if(t){el.tabIndex=-1;t.tabIndex=0;t.focus();try{t.scrollIntoView({block:'nearest',inline:'nearest'});}catch(x){}}
   });
   grid.appendChild(frag);wrap.appendChild(grid);yg.appendChild(wrap);
   // legend
@@ -455,7 +494,7 @@ function renderMonth(){
     c.className='cell'+((wd===5||wd===6)?' we':'');
     const k=gkey(dt);
     if(k===todayKey){c.classList.add('today');c.setAttribute('aria-current','date');}
-    c.setAttribute('aria-label',arNum(o.hijri.d)+' '+HMONTHS[o.hijri.m-1]+' '+arNum(o.hijri.y)+' هـ، '+WDAYS[wd]+' '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+(evs.length?'، '+evs.map(e=>e.label).join('، '):''));
+    c.setAttribute('aria-label',dayLabel(o.hijri,dt,evs));c.dataset.fk='day:'+k;
     if(k===selKey)c.classList.add('sel');
     let dots='';const seen=new Set();
     evs.forEach(e=>{
@@ -490,6 +529,7 @@ function renderMonth(){
       row.innerHTML='<div class="badge '+e.type+'"><div class="d">'+m.big+'</div><div class="mo">'+badgeMo+'</div></div>'+
         '<div class="meta"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[m.greg.getUTCDay()]+' · '+m.greg.getUTCDate()+' '+GMONTHS[m.greg.getUTCMonth()]+' '+m.greg.getUTCFullYear()+'</div>'+
         '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
+      rowButton(row,'ev:'+gkey(m.greg)+':'+m.evs.indexOf(e),(e.leave?'إجازة: ':'')+e.label,m.hijri,m.greg,dc);
       row.addEventListener('click',()=>{selKey=gkey(m.greg);openDay(m.hijri,m.greg,m.evs);render();});
       el.appendChild(row);
     });
@@ -849,6 +889,7 @@ function renderSearch(q){
     row.innerHTML='<div class="badge '+e.type+'"><div class="d">'+arNum(h.d)+'</div><div class="mo">'+HMONTHS[h.m-1].split(' ')[0]+'</div></div>'+
       '<div class="meta" style="flex:1"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
       '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
+    rowButton(row,'sr:'+gkey(dt)+':'+e.label,(e.leave?'إجازة: ':'')+e.label,h,dt,dc);
     row.addEventListener('click',()=>{focal=new Date(dt.getTime());mode='month';selKey=gkey(dt);closeSheets();render();openDay(h,dt,eventsFor(h,dt));});
     el.appendChild(row);});
 }
@@ -889,6 +930,7 @@ function restoreFocus(o){
   if(!focusable(t)&&o&&o.fk)t=[...document.querySelectorAll('[data-fk="'+CSS.escape(o.fk)+'"]')].find(focusable);   // re-rendered
   if(!focusable(t)){const sc=document.querySelector('.screen.on');t=sc&&(sc.querySelector('.cell.sel')||sc.querySelector('h1'));
     if(t&&!t.matches('button,[tabindex]'))t.setAttribute('tabindex','-1');}
+  if(t&&t.classList.contains('oc')){t.closest('.ov').querySelectorAll('.oc[tabindex="0"]').forEach(x=>x.tabIndex=-1);t.tabIndex=0;}   // keep the matrix's single tab stop
   if(focusable(t))try{t.focus({preventScroll:true});}catch(e){}
 }
 function hideAllSheets(){const was=$('scrim').classList.contains('on');
@@ -1019,6 +1061,7 @@ function renderUpcoming(){
       row.innerHTML='<div class="badge '+e.type+'"><div class="d">'+arNum(h.d)+'</div><div class="mo">'+HMONTHS[h.m-1].split(' ')[0]+'</div></div>'+
         '<div class="meta"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
         '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
+      rowButton(row,'up:'+gkey(dt)+':'+n,(e.leave?'إجازة: ':'')+e.label,h,dt,dc);
       row.addEventListener('click',()=>{focal=dt;selKey=gkey(dt);openDay(h,dt,evs);});
       el.appendChild(row);});
   }

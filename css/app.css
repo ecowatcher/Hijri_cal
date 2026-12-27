@@ -632,3 +632,8 @@ button{color:inherit;}
 .sheet{visibility:hidden;transition:transform var(--dur-3) var(--ease),visibility 0s linear var(--dur-3);}
 .sheet.on{visibility:visible;transition:transform var(--dur-3) var(--ease),visibility 0s;}
 .sheet [tabindex="-1"]:focus-visible,.as-card [tabindex="-1"]:focus-visible,.screen h1[tabindex="-1"]:focus-visible{outline:none;}
+.hero:focus-visible{outline-color:var(--gold-ink);}
+.ev[role="button"]:focus-visible,.set-row[role="button"]:focus-visible{outline-offset:-3px;border-radius:var(--r-inner);}
+.ov .mlab:focus-visible,.ov .oc:focus-visible{outline:2.5px solid var(--accent);outline-offset:-2.5px;box-shadow:inset 0 0 0 4.5px var(--surface);}
+.wheel-wrap .wh-seg:focus{outline:none;}
+.wheel-wrap .wh-seg:focus-visible{stroke:var(--ink);stroke-width:3.5;}
