@@ -33,9 +33,9 @@
     <div class="title-row">
       <div class="bigtitle" id="bigTitle">—</div>
       <div class="title-actions">
-        <button class="icon-btn lg" id="btnSearch" aria-label="بحث"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
-        <button class="icon-btn lg" id="viewToggle" aria-label="عرض السنة"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button>
-        <button class="icon-btn lg" id="btnConvert" aria-label="محوّل وحاسبة التواريخ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3.5v3M16 3.5v3M9 14.5h6M13 12.5l2 2-2 2"/></svg></button>
+        <button class="icon-btn lg" id="btnSearch" aria-label="بحث"><i data-icon="search"></i></button>
+        <button class="icon-btn lg" id="viewToggle" aria-label="عرض السنة"><i data-icon="year-grid"></i></button>
+        <button class="icon-btn lg" id="btnConvert" aria-label="محوّل وحاسبة التواريخ"><i data-icon="convert"></i></button>
       </div>
     </div>
     <div class="subtitle" id="subTitle">—</div>
@@ -50,11 +50,11 @@
   </div>
 
   <div class="nav">
-    <div class="mlabel" id="monthLabel"><span id="mlText">—</span><span class="chev">▾</span></div>
+    <div class="mlabel" id="monthLabel"><span id="mlText">—</span><span class="chev"><i data-icon="chevron-down"></i></span></div>
     <div class="nav-actions">
       <button class="today-chip" id="todayBtn">اليوم</button>
-      <button class="icon-btn nav-arrow" id="prevBtn" aria-label="الشهر السابق"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></svg></button>
-      <button class="icon-btn nav-arrow" id="nextBtn" aria-label="الشهر التالي"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+      <button class="icon-btn nav-arrow" id="prevBtn" aria-label="الشهر السابق"><i data-icon="chevron-back"></i></button>
+      <button class="icon-btn nav-arrow" id="nextBtn" aria-label="الشهر التالي"><i data-icon="chevron-forward"></i></button>
     </div>
   </div>
 
@@ -74,18 +74,18 @@
   <div class="group">
   <div class="set-row" id="rowMyEv">
     <div><div class="lab">مناسباتي</div><div class="sub" id="myEvCount">إضافة وحذف مناسباتك الخاصة</div></div>
-    <span class="trail" aria-hidden="true">‹</span>
+    <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   <div class="set-row" id="rowMyLeaves">
     <div><div class="lab">إجازاتي</div><div class="sub" id="myLeaveCount">فترات إجازة ممتدّة (من–إلى)</div></div>
-    <span class="trail" aria-hidden="true">‹</span>
+    <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   </div>
   <div class="nav">
     <div class="sec-h" id="evHead">مناسبات هذا الشهر</div>
     <div class="nav-actions">
-      <button class="icon-btn nav-arrow" id="evPrev" aria-label="الشهر السابق"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></svg></button>
-      <button class="icon-btn nav-arrow" id="evNext" aria-label="الشهر التالي"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+      <button class="icon-btn nav-arrow" id="evPrev" aria-label="الشهر السابق"><i data-icon="chevron-back"></i></button>
+      <button class="icon-btn nav-arrow" id="evNext" aria-label="الشهر التالي"><i data-icon="chevron-forward"></i></button>
     </div>
   </div>
   <div id="evList" class="list"></div>
@@ -97,7 +97,7 @@
   <div class="qb-wrap">
     <div class="qb-dial" id="qbDial">
       <span class="qb-n">ش</span><span class="qb-e">شر</span><span class="qb-s">ج</span><span class="qb-w">غ</span>
-      <div class="qb-needle" id="qbNeedle"><span class="qb-kaaba">🕋</span></div>
+      <div class="qb-needle" id="qbNeedle"><span class="qb-kaaba"><i data-icon="kaaba"></i></span></div>
     </div>
   </div>
   <div class="qb-deg" id="qbDeg">—</div>
@@ -120,7 +120,7 @@
   </div>
   <div class="set-row" id="prGpsRow" style="display:none;">
     <div><div class="lab">إحداثياتي</div><div class="sub" id="prCoordLbl">لم تُحدَّد بعد</div></div>
-    <button class="btn ghost" id="prGpsBtn" style="padding:8px 12px;">📍 تحديد</button>
+    <button class="btn ghost" id="prGpsBtn" style="flex:none;padding:0 14px;"><i data-icon="gps"></i><span>تحديد</span></button>
   </div>
   <div class="set-row" id="prCustomRow" style="display:none;">
     <div><div class="lab">إحداثيات يدوية</div><div class="sub">العرض · الطول</div></div>
@@ -156,11 +156,11 @@
   </div>
   <div class="set-row" id="rowPrayerExport">
     <div><div class="lab">تصدير أوقات الصلاة (.ics)</div><div class="sub">سنة كاملة بمنبّهات — استوردها في تقويم جهازك</div></div>
-    <span class="trail" aria-hidden="true">⤓</span>
+    <span class="trail" aria-hidden="true"><i data-icon="download"></i></span>
   </div>
   <div class="set-row" id="rowAlarmSetup" hidden>
     <div><div class="lab">جاهزية تنبيهات الأذان</div><div class="sub">البطارية والمنبّهات الدقيقة</div></div>
-    <span class="trail" aria-hidden="true">‹</span>
+    <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   </div>
   <h2 class="grp-h">التقويم</h2>
@@ -216,11 +216,11 @@
   <div class="group">
   <div class="set-row" id="rowConvert">
     <div><div class="lab">محوّل وحاسبة التواريخ</div><div class="sub">هجري↔ميلادي · الفرق بين تاريخين</div></div>
-    <span class="trail" aria-hidden="true">‹</span>
+    <span class="trail" aria-hidden="true"><i data-icon="chevron-forward"></i></span>
   </div>
   <div class="set-row" id="rowExport">
     <div><div class="lab">تصدير مناسبات السنة (.ics)</div><div class="sub">استوردها في تقويم سامسونج أو جوجل</div></div>
-    <span class="trail" aria-hidden="true">⤓</span>
+    <span class="trail" aria-hidden="true"><i data-icon="download"></i></span>
   </div>
   </div>
   <h2 class="grp-h">حول التطبيق</h2>
@@ -231,7 +231,7 @@
   </div>
   <div class="set-row" id="rowCheckUpd">
     <div><div class="lab">البحث عن تحديث</div><div class="sub" id="checkUpdSub">يتأكد الحين من وجود إصدار أحدث</div></div>
-    <span class="trail" aria-hidden="true" style="color:var(--accent-ink)">⟳</span>
+    <span class="trail" aria-hidden="true" style="color:var(--accent-ink)"><i data-icon="refresh"></i></span>
   </div>
   </div>
   <div class="credit">
@@ -240,11 +240,11 @@
 </section>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="أقسام التطبيق">
-  <button class="tab on" data-tab="today" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span>اليوم</span></button>
-  <button class="tab" data-tab="cal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>التقويم</span></button>
-  <button class="tab" data-tab="events"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.4 5 5.4.6-4 3.7 1.1 5.4L12 15.5l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/></svg><span>المناسبات</span></button>
-  <button class="tab" data-tab="qibla"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>القبلة</span></button>
-  <button class="tab" data-tab="settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>الإعدادات</span></button>
+  <button class="tab on" data-tab="today" aria-current="page"><i data-icon="tab-today"></i><span>اليوم</span></button>
+  <button class="tab" data-tab="cal"><i data-icon="tab-calendar"></i><span>التقويم</span></button>
+  <button class="tab" data-tab="events"><i data-icon="tab-events"></i><span>المناسبات</span></button>
+  <button class="tab" data-tab="qibla"><i data-icon="tab-qibla"></i><span>القبلة</span></button>
+  <button class="tab" data-tab="settings"><i data-icon="tab-settings"></i><span>الإعدادات</span></button>
 </nav>
 
 
@@ -255,21 +255,21 @@
   <h3 id="dsTitle">—</h3>
   <div class="greg" id="dsGreg">—</div>
   <div id="dsTags"></div>
-  <button class="linkbtn" id="dsAddEvBtn">＋ مناسبة لهذا اليوم</button>
-  <button class="linkbtn" id="dsAddLeaveBtn" style="margin-right:16px;">🏖 إجازة تبدأ من هنا</button>
+  <button class="linkbtn" id="dsAddEvBtn"><i data-icon="add"></i>مناسبة لهذا اليوم</button>
+  <button class="linkbtn" id="dsAddLeaveBtn" style="margin-right:16px;"><i data-icon="palm"></i>إجازة تبدأ من هنا</button>
   <div class="addrow" id="dsAddRow">
     <input id="dsEvTitle" type="text" placeholder="اسم المناسبة" maxlength="40" />
     <button class="btn primary" id="dsEvSave">حفظ</button>
   </div>
   <div class="mark-colors" id="dsMarkColors" style="display:none;"></div>
-  <div class="ds-note-lab">📝 مفكرة اليوم</div>
+  <div class="ds-note-lab"><i data-icon="note"></i>مفكرة اليوم</div>
   <textarea class="note-area" id="dsNote" placeholder="اكتب ملاحظة لهذا اليوم… (تُحفظ تلقائيًا)" maxlength="2000"></textarea>
   <div class="row"><span class="k">اليوم</span><span class="v" id="dsWeekday">—</span></div>
   <div class="row"><span class="k">التاريخ الميلادي</span><span class="v" id="dsGregFull">—</span></div>
   <div class="row"><span class="k">الموسم</span><span class="v" id="dsSeason">—</span></div>
   <div id="dsPrayer" class="ds-prayer" hidden></div>
   <div class="sheet-actions">
-    <button class="btn primary" id="dsShare">📷 مشاركة كصورة</button>
+    <button class="btn primary" id="dsShare"><i data-icon="share"></i>مشاركة كصورة</button>
     <button class="btn ghost" id="dsAdd">إضافة (.ics)</button>
     <button class="btn ghost" id="dsClose">إغلاق</button>
   </div>
@@ -323,9 +323,9 @@
   <div class="grab"></div>
   <h3 id="pickTitle">انتقل إلى تاريخ</h3>
   <div class="pick-year">
-    <button class="icon-btn" id="pyMinus" aria-label="سنة أقل">−</button>
+    <button class="icon-btn" id="pyMinus" aria-label="سنة أقل"><i data-icon="minus"></i></button>
     <div class="py-box"><input id="pyInput" type="number" inputmode="numeric" aria-label="السنة"><span id="pyEra">هـ</span></div>
-    <button class="icon-btn" id="pyPlus" aria-label="سنة أكثر">+</button>
+    <button class="icon-btn" id="pyPlus" aria-label="سنة أكثر"><i data-icon="add"></i></button>
   </div>
   <div class="month-grid" id="pickMonths"></div>
 </div>
@@ -353,7 +353,7 @@
   <h3>إجازاتي</h3>
   <div id="myLeaveList" class="list" style="margin-top:12px;max-height:46vh;overflow:auto;"></div>
   <div class="sheet-actions">
-    <button class="btn primary" id="leaveAddBtn" style="flex:1;">＋ إضافة إجازة</button>
+    <button class="btn primary" id="leaveAddBtn" style="flex:1;"><i data-icon="add"></i>إضافة إجازة</button>
     <button class="btn ghost" id="myLeaveClose" style="flex:1;">إغلاق</button>
   </div>
 </div>
@@ -374,6 +374,7 @@
 
 <script src="js/core.js"></script>
 <script src="js/data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/app.js"></script>
 <script src="notify.js"></script>
 </body>

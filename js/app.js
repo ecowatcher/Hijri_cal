@@ -63,6 +63,13 @@ function hijriDayShort(h){return h.d===1?arNum(h.d)+' '+HMONTHS[h.m-1].split(' '
 
 /* ---------- render ---------- */
 const $=id=>document.getElementById(id);
+/* icons (js/icons.js). <i data-icon="name"> placeholders in the markup are swapped for the SVG once at start-up. */
+function ic(name,o){return (window.TQIcons&&window.TQIcons.svg(name,o))||'';}
+function hydrateIcons(root){(root||document).querySelectorAll('i[data-icon]').forEach(el=>{const s=ic(el.dataset.icon,{size:+el.dataset.size||undefined,cls:el.className||undefined});if(s)el.outerHTML=s;});}
+hydrateIcons();
+/* escape user text before it goes into innerHTML or an attribute */
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function seasonIcon(dt,o){return ic('season-'+seasonKey(dt),o||{size:16});}
 function gkey(dt){return dt.getUTCFullYear()+'-'+(dt.getUTCMonth()+1)+'-'+dt.getUTCDate();}
 
 let mode='month';
@@ -96,7 +103,7 @@ function renderTodayCard(){
   if(nx){
     const dc=daysCounter(nx.greg);
     nextHtml='<div class="tc-next"><span class="nx-dot" style="background:'+nx.color+'"></span>'+
-      '<span class="nx-l">'+nx.label+'</span>'+
+      '<span class="nx-l">'+esc(nx.label)+'</span>'+
       '<span class="nx-c">'+dc.t+'</span></div>';
   }
   let prayHtml='';
@@ -106,7 +113,7 @@ function renderTodayCard(){
     prayHtml+=ramadanLine();}
   card.innerHTML=
     '<div class="tc-top"><div><div class="tc-h">'+hStr+'</div><div class="tc-g">'+gStr+'</div></div>'+
-    '<span class="tc-season">'+ses.i+' '+ses.n+'</span></div>'+
+    '<span class="tc-season">'+seasonIcon(dt)+ses.n+'</span></div>'+
     nextHtml+prayHtml;
   card.hidden=false;
   card.onclick=()=>{focal=dayUTC(today.getFullYear(),today.getMonth(),today.getDate());selKey=gkey(focal);if(mode!=='month'){mode='month';}showTab('cal');render();openDay(cur,focal,eventsFor(cur,focal));};
@@ -118,7 +125,7 @@ function setChrome(year){
   ['cal','legend'].forEach(id=>$(id).style.display=year?'none':'');
   $('yearGrid').style.display=year?'block':'none';
   $('seasonChip').hidden=year;
-  $('viewToggle').innerHTML=year?ICON_MONTH:ICON_YEAR;
+  $('viewToggle').innerHTML=year?ic('month'):ic('year-grid');
   $('viewToggle').setAttribute('aria-label',year?'عرض الشهر':'عرض السنة');
 }
 
@@ -379,7 +386,7 @@ function renderMonth(){
   const sF=seasonOf(cells[0].greg.getUTCMonth(),cells[0].greg.getUTCDate());
   const sL=seasonOf(cells[cells.length-1].greg.getUTCMonth(),cells[cells.length-1].greg.getUTCDate());
   const sc=$('seasonChip');sc.hidden=false;
-  sc.innerHTML=(sF.n===sL.n)?(sF.i+' الموسم: <b>'+sF.n+'</b>'):(sF.i+' الموسم: <b>'+sF.n+' ← '+sL.n+'</b>');
+  sc.innerHTML=seasonIcon(cells[0].greg)+((sF.n===sL.n)?('الموسم: <b>'+sF.n+'</b>'):('الموسم: <b>'+sF.n+' ← '+sL.n+'</b>'));
   // dow
   const dow=$('dow');dow.innerHTML='';
   for(let i=0;i<7;i++){const s=document.createElement('span');s.textContent=WSHORT[i];if(i===5||i===6)s.className='we';dow.appendChild(s);}
@@ -427,7 +434,7 @@ function renderMonth(){
       const row=document.createElement('div');row.className='ev';
       const dc=daysCounter(m.greg);
       row.innerHTML='<div class="badge '+e.type+'"><div class="d">'+m.big+'</div><div class="mo">'+badgeMo+'</div></div>'+
-        '<div class="meta"><div class="t">'+e.label+'</div><div class="s">'+WDAYS[m.greg.getUTCDay()]+' · '+m.greg.getUTCDate()+' '+GMONTHS[m.greg.getUTCMonth()]+' '+m.greg.getUTCFullYear()+'</div>'+
+        '<div class="meta"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[m.greg.getUTCDay()]+' · '+m.greg.getUTCDate()+' '+GMONTHS[m.greg.getUTCMonth()]+' '+m.greg.getUTCFullYear()+'</div>'+
         '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
       row.addEventListener('click',()=>{selKey=gkey(m.greg);openDay(m.hijri,m.greg,m.evs);render();});
       el.appendChild(row);
@@ -446,17 +453,17 @@ function openDay(h,dt,evs){
   const wd=dt.getUTCDay();
   if(wd===5||wd===6)tg.innerHTML+='<span class="tag w">نهاية الأسبوع</span>';
   evs.forEach(e=>{
-    if(e.type==='u')tg.innerHTML+='<span class="tag" style="background:'+mcolSoft(e.c)+';color:'+mcolInk(e.c)+'">'+e.label+'</span>';
-    else tg.innerHTML+='<span class="tag '+e.type+'">'+e.label+'</span>';
+    if(e.type==='u')tg.innerHTML+='<span class="tag" style="background:'+mcolSoft(e.c)+';color:'+mcolInk(e.c)+'">'+esc(e.label)+'</span>';
+    else tg.innerHTML+='<span class="tag '+e.type+'">'+esc(e.label)+'</span>';
   });
   const Lv=leaveAt(dt);
-  if(Lv)tg.innerHTML+='<span class="tag" style="background:'+lcol(Lv.c).soft+';color:'+lcol(Lv.c).ink+'">🏖 '+Lv.t+'</span>';
+  if(Lv)tg.innerHTML+='<span class="tag" style="background:'+lcol(Lv.c).soft+';color:'+lcol(Lv.c).ink+'">'+ic('palm',{size:16})+esc(Lv.t)+'</span>';
   $('dsWeekday').textContent=WDAYS[wd];
   $('dsGregFull').textContent=dt.getUTCDate()+'/'+(dt.getUTCMonth()+1)+'/'+dt.getUTCFullYear();
-  const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());$('dsSeason').textContent=ses.i+' '+ses.n;
+  const ses=seasonOf(dt.getUTCMonth(),dt.getUTCDate());$('dsSeason').innerHTML=seasonIcon(dt)+ses.n;
   const pe=$('dsPrayer');
   if(S.prOn){const t=prayerTimesFor(h,dt);const c=prayCoords();
-    pe.innerHTML='<div class="dp-h">أوقات الصلاة · '+c.n+(h.m===9?' (رمضان)':'')+'</div><div class="dp-grid">'+
+    pe.innerHTML='<div class="dp-h">أوقات الصلاة · '+esc(c.n)+(h.m===9?' (رمضان)':'')+'</div><div class="dp-grid">'+
       PR_ROWS.map(r=>'<div class="dp-cell"><span class="dp-n">'+r[0]+'</span><span class="dp-t">'+fmtPray(t[r[1]])+'</span></div>').join('')+'</div>';
     pe.hidden=false;}
   else pe.hidden=true;
@@ -649,13 +656,13 @@ $('dsNote').addEventListener('input',()=>{
 /* my events management */
 function renderMyEvents(){
   const el=$('myEvList');el.innerHTML='';
-  if(!userEvents.length){el.innerHTML='<div class="empty-ev">لا مناسبات مخصّصة بعد.<br>اضغط أي يوم ثم «＋ مناسبة لهذا اليوم».</div>';return;}
+  if(!userEvents.length){el.innerHTML='<div class="empty-ev">لا مناسبات مخصّصة بعد.<br>اضغط أي يوم في التقويم ثم «مناسبة لهذا اليوم».</div>';return;}
   userEvents.slice().sort((a,b)=>a.d.localeCompare(b.d)).forEach(u=>{
     const p=u.d.split('-').map(Number);const dt=dayUTC(p[0],p[1]-1,p[2]);const h=gregToHijri(dt);
     const row=document.createElement('div');row.className='ev';
     row.innerHTML='<div class="badge u"><div class="d">'+dt.getUTCDate()+'</div><div class="mo">'+GMONTHS[dt.getUTCMonth()].slice(0,3)+'</div></div>'+
-      '<div class="meta" style="flex:1"><div class="t">'+u.t+'</div><div class="s">'+arNum(h.d)+' '+HMONTHS[h.m-1]+' '+arNum(h.y)+' هـ · '+WDAYS[dt.getUTCDay()]+'</div></div>'+
-      '<button class="del" aria-label="حذف">✕</button>';
+      '<div class="meta" style="flex:1"><div class="t">'+esc(u.t)+'</div><div class="s">'+arNum(h.d)+' '+HMONTHS[h.m-1]+' '+arNum(h.y)+' هـ · '+WDAYS[dt.getUTCDay()]+'</div></div>'+
+      '<button class="del" aria-label="حذف">'+ic('trash',{size:20})+'</button>';
     row.querySelector('.del').addEventListener('click',()=>{
       userEvents=userEvents.filter(x=>!(x.d===u.d&&x.t===u.t));store.set('userEvents',userEvents);
       renderMyEvents();render();});
@@ -687,7 +694,7 @@ $('lfSave').addEventListener('click',()=>{
 });
 function renderMyLeaves(){
   const el=$('myLeaveList');el.innerHTML='';
-  if(!userLeaves.length){el.innerHTML='<div class="empty-ev">لا إجازات بعد.<br>اضغط «＋ إضافة إجازة» أو حدّد يومًا واختر «🏖 إجازة تبدأ من هنا».</div>';return;}
+  if(!userLeaves.length){el.innerHTML='<div class="empty-ev">لا إجازات بعد.<br>اضغط «إضافة إجازة» أو حدّد يومًا واختر «إجازة تبدأ من هنا».</div>';return;}
   userLeaves.slice().sort((a,b)=>a.s.localeCompare(b.s)).forEach(L=>{
     const sp=L.s.split('-').map(Number),ep=L.e.split('-').map(Number);
     const sdt=dayUTC(sp[0],sp[1]-1,sp[2]),edt=dayUTC(ep[0],ep[1]-1,ep[2]);
@@ -695,8 +702,8 @@ function renderMyLeaves(){
     const days=Math.round((edt-sdt)/86400000)+1;
     const row=document.createElement('div');row.className='ev';
     row.innerHTML='<div class="badge" style="background:'+lcol(L.c).soft+';color:'+lcol(L.c).ink+'"><div class="d">'+days+'</div><div class="mo">يوم</div></div>'+
-      '<div class="meta" style="flex:1"><div class="t">'+L.t+'</div><div class="s">'+sdt.getUTCDate()+' '+GMONTHS[sdt.getUTCMonth()].slice(0,3)+' – '+edt.getUTCDate()+' '+GMONTHS[edt.getUTCMonth()].slice(0,3)+' '+edt.getUTCFullYear()+' · '+arNum(sh.d)+' '+HMONTHS[sh.m-1].split(' ')[0]+' – '+arNum(eh.d)+' '+HMONTHS[eh.m-1].split(' ')[0]+' هـ</div></div>'+
-      '<button class="del" aria-label="حذف">✕</button>';
+      '<div class="meta" style="flex:1"><div class="t">'+esc(L.t)+'</div><div class="s">'+sdt.getUTCDate()+' '+GMONTHS[sdt.getUTCMonth()].slice(0,3)+' – '+edt.getUTCDate()+' '+GMONTHS[edt.getUTCMonth()].slice(0,3)+' '+edt.getUTCFullYear()+' · '+arNum(sh.d)+' '+HMONTHS[sh.m-1].split(' ')[0]+' – '+arNum(eh.d)+' '+HMONTHS[eh.m-1].split(' ')[0]+' هـ</div></div>'+
+      '<button class="del" aria-label="حذف">'+ic('trash',{size:20})+'</button>';
     row.querySelector('.del').addEventListener('click',()=>{
       userLeaves=userLeaves.filter(x=>!(x.s===L.s&&x.e===L.e&&x.t===L.t));store.set('userLeaves',userLeaves);
       renderMyLeaves();render();});
@@ -783,7 +790,7 @@ function buildSearchIndex(){
   userEvents.forEach(u=>{const p=u.d.split('-').map(Number);const dt=dayUTC(p[0],p[1]-1,p[2]);const key=gkey(dt)+'|'+u.t;
     if(!seen.has(key)){seen.add(key);idx.push({greg:dt,h:gregToHijri(dt),label:u.t,type:'u'});}});
   userLeaves.forEach(L=>{const p=L.s.split('-').map(Number);const dt=dayUTC(p[0],p[1]-1,p[2]);
-    idx.push({greg:dt,h:gregToHijri(dt),label:'🏖 '+L.t,type:'u'});});
+    idx.push({greg:dt,h:gregToHijri(dt),label:L.t,type:'u',leave:true});});
   searchIndex=idx;
 }
 function renderSearch(q){
@@ -794,7 +801,7 @@ function renderSearch(q){
   list.forEach(e=>{const dt=e.greg,h=e.h;const dc=daysCounter(dt);
     const row=document.createElement('div');row.className='ev';
     row.innerHTML='<div class="badge '+e.type+'"><div class="d">'+arNum(h.d)+'</div><div class="mo">'+HMONTHS[h.m-1].split(' ')[0]+'</div></div>'+
-      '<div class="meta" style="flex:1"><div class="t">'+e.label+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
+      '<div class="meta" style="flex:1"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
       '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
     row.addEventListener('click',()=>{focal=new Date(dt.getTime());mode='month';selKey=gkey(dt);closeSheets();render();openDay(h,dt,eventsFor(h,dt));});
     el.appendChild(row);});
@@ -831,7 +838,7 @@ function prayerSubLabel(){const el=$('prayerSub');if(!el)return;const c=prayCoor
 (function(){
   const citySel=$('prCity');if(citySel && !citySel.options.length){
     Pray.CITY_ORDER.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=Pray.CITIES[k].n;citySel.appendChild(o);});
-    const og=document.createElement('option');og.value='gps';og.textContent='📍 موقعي (GPS)';citySel.appendChild(og);
+    const og=document.createElement('option');og.value='gps';og.textContent='موقعي (GPS)';citySel.appendChild(og);
     const oc=document.createElement('option');oc.value='custom';oc.textContent='إحداثيات يدوية';citySel.appendChild(oc);
   }
   const mSel=$('prMethod');if(mSel && !mSel.options.length){
@@ -859,11 +866,11 @@ function prayerSubLabel(){const el=$('prayerSub');if(!el)return;const c=prayCoor
   if(la)la.addEventListener('change',readCoord);if(ln)ln.addEventListener('change',readCoord);
   const gb=$('prGpsBtn');if(gb)gb.addEventListener('click',()=>{
     if(!navigator.geolocation){toast('تحديد الموقع غير مدعوم');return;}
-    gb.textContent='…';
+    gb.innerHTML='<span>…</span>';
     navigator.geolocation.getCurrentPosition(p=>{S.prLat=p.coords.latitude;S.prLng=p.coords.longitude;
       store.set('prLat',S.prLat);store.set('prLng',S.prLng);$('prCoordLbl').textContent=S.prLat.toFixed(4)+' , '+S.prLng.toFixed(4);
-      gb.textContent='📍 تحديث';prayerSubLabel();render();toast('تم تحديد موقعك');},
-      err=>{gb.textContent='📍 تحديد';toast('تعذّر تحديد الموقع');},{enableHighAccuracy:true,timeout:10000});
+      gb.innerHTML=ic('gps')+'<span>تحديث</span>';prayerSubLabel();render();toast('تم تحديد موقعك');},
+      err=>{gb.innerHTML=ic('gps')+'<span>تحديد</span>';toast('تعذّر تحديد الموقع');},{enableHighAccuracy:true,timeout:10000});
   });
   prayerSubLabel();
 })();
@@ -904,7 +911,7 @@ function renderUpcoming(){
     evs.forEach(e=>{if(n>=5)return;n++;
       const row=document.createElement('div');row.className='ev';const dc=daysCounter(dt);
       row.innerHTML='<div class="badge '+e.type+'"><div class="d">'+arNum(h.d)+'</div><div class="mo">'+HMONTHS[h.m-1].split(' ')[0]+'</div></div>'+
-        '<div class="meta"><div class="t">'+e.label+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
+        '<div class="meta"><div class="t">'+(e.leave?ic('palm',{size:16})+' ':'')+esc(e.label)+'</div><div class="s">'+WDAYS[dt.getUTCDay()]+' · '+dt.getUTCDate()+' '+GMONTHS[dt.getUTCMonth()]+' '+dt.getUTCFullYear()+'</div>'+
         '<span class="daycount '+dc.cls+'">'+dc.t+'</span></div>';
       row.addEventListener('click',()=>{focal=dt;selKey=gkey(dt);openDay(h,dt,evs);});
       el.appendChild(row);});
@@ -1032,12 +1039,12 @@ function ramadanLine(){
   const tm=new Date(dt.getTime()+86400000);const h2=gregToHijri(tm);
   const fmtLeft=mins=>{mins=Math.max(0,Math.round(mins));return mins>=60?arNum(Math.floor(mins/60))+':'+arNum(String(mins%60).padStart(2,'0')):arNum(mins)+' دقيقة';};
   if(h.m===9&&nowH<t.maghrib){
-    if(nowH<t.fajr)return '<div class="tc-ramadan"><span>🌙 الإمساك (الفجر) '+fmtPray(t.fajr)+'</span><span>بعد '+fmtLeft((t.fajr-nowH)*60)+'</span></div>';
-    return '<div class="tc-ramadan"><span>🌙 الإفطار '+fmtPray(t.maghrib)+'</span><span>بعد '+fmtLeft((t.maghrib-nowH)*60)+'</span></div>';
+    if(nowH<t.fajr)return '<div class="tc-ramadan"><span>'+ic('crescent',{size:18})+'الإمساك (الفجر) '+fmtPray(t.fajr)+'</span><span>بعد '+fmtLeft((t.fajr-nowH)*60)+'</span></div>';
+    return '<div class="tc-ramadan"><span>'+ic('crescent',{size:18})+'الإفطار '+fmtPray(t.maghrib)+'</span><span>بعد '+fmtLeft((t.maghrib-nowH)*60)+'</span></div>';
   }
   if(h2.m===9&&nowH>=t.maghrib){            // the night before a Ramadan day: next suhoor
     const t2=prayerTimesFor(h2,tm);
-    return '<div class="tc-ramadan"><span>🌙 السحور · الإمساك '+fmtPray(t2.fajr)+'</span><span>بعد '+fmtLeft((24-nowH+t2.fajr)*60)+'</span></div>';
+    return '<div class="tc-ramadan"><span>'+ic('crescent',{size:18})+'السحور · الإمساك '+fmtPray(t2.fajr)+'</span><span>بعد '+fmtLeft((24-nowH+t2.fajr)*60)+'</span></div>';
   }
   return '';
 }
