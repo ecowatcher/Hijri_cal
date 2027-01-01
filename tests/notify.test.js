@@ -64,6 +64,13 @@ test('launch: cancels whatever an older version left pending, then schedules the
   assert.match(b.ctx.__adhanStatus.note, /^ok/);
 });
 
+test('the Al-Qatami choice sends the adhan alarms to their own channel and sound', async () => {
+  const b = boot({ store: { prSound: '"qatami"' } });
+  await settle();
+  const adhan = b.log.scheduled[0].find((n) => n.id >= 1000 && n.id < 1400);
+  assert.equal(adhan.channelId, 'prayer_qatami'); assert.equal(adhan.sound, 'adhan_qatami.ogg');
+});
+
 test('if the plan cannot be built, the alarms already scheduled are left alone', async () => {
   const b = boot({ pending: [1001, 1002, 1003], breakPlan: true });
   await settle();

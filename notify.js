@@ -13,11 +13,12 @@
     var APP = C.Plugins && C.Plugins.App;
     if (!LN) return;
 
-    var SOUND_CH = { adhan: 'prayer', tone: 'prayer_tone', silent: 'prayer_silent' };
+    var SOUND_CH = { adhan: 'prayer', qatami: 'prayer_qatami', tone: 'prayer_tone', silent: 'prayer_silent' };
+    var SOUND_FILE = { prayer: 'adhan.wav', prayer_qatami: 'adhan_qatami.ogg' };   // res/raw names (the plugin drops the extension)
     // a plan record (core.js) → the plugin's notification object
     function toNative(n) {
       var o = { id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, smallIcon: 'ic_stat_name' };
-      if (n.kind === 'adhan') { o.channelId = SOUND_CH[S.prSound] || 'prayer'; if (o.channelId === 'prayer') o.sound = 'adhan.wav'; }
+      if (n.kind === 'adhan') { o.channelId = SOUND_CH[S.prSound] || 'prayer'; if (SOUND_FILE[o.channelId]) o.sound = SOUND_FILE[o.channelId]; }
       else if (n.kind === 'pre') o.channelId = 'prayer_pre';
       else if (n.kind === 'days') o.channelId = 'days';
       else o.channelId = 'app';
@@ -49,6 +50,7 @@
       // a channel's sound can't change after creation, so each sound choice has its own channel
       var chans = [
         { id: 'prayer', name: 'أوقات الصلاة (أذان)', description: 'تنبيهات أوقات الصلاة بصوت الأذان', importance: 5, sound: 'adhan.wav', visibility: 1, vibration: true },
+        { id: 'prayer_qatami', name: 'أوقات الصلاة (أذان القطامي)', description: 'تنبيهات أوقات الصلاة بتكبيرتين بصوت ناصر القطامي', importance: 5, sound: 'adhan_qatami.ogg', visibility: 1, vibration: true },
         { id: 'prayer_tone', name: 'أوقات الصلاة (نغمة)', description: 'تنبيهات أوقات الصلاة بنغمة الجوال', importance: 4, visibility: 1, vibration: true },
         { id: 'prayer_silent', name: 'أوقات الصلاة (بدون صوت)', description: 'تنبيهات أوقات الصلاة بدون صوت', importance: 2, visibility: 1, vibration: false },
         { id: 'prayer_pre', name: 'تذكير قبل الأذان', description: 'تذكير قبل الصلاة بوقت تختاره', importance: 4, visibility: 1, vibration: true },
