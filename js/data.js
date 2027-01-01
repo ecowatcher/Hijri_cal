@@ -66,7 +66,7 @@ const S={theme:store.get('theme','auto'),fest:store.get('fest',true),pay:store.g
   if(typeof S.prMethod!=='string'||!Object.prototype.hasOwnProperty.call(Pray.METHODS,S.prMethod))S.prMethod=D.prMethod;
   oneOf('prAsr',['standard','hanafi']);
   num('firstAdhanMin',1,180);num('preAdhanMin',0,120);
-  oneOf('prSound',['adhan','tone','silent']);
+  oneOf('prSound',['adhan','qatami','tone','silent']);
 })();
 /* the prayer helpers app.js and notify.js call by these names, bound to the live settings (pure versions in core.js) */
 function prayCoords(){return prayCoordsOf(S);}

@@ -7,7 +7,7 @@
    - version.json: من الشبكة دائمًا (لتنبيه التحديث)، والمخزّن احتياطًا.
    - الموقع والنسخة التجريبية (/staging/) على نفس الأصل: لكل نطاق مخزنه الخاص باسم يبدأ بمساره،
      ولا يحذف أي منهما مخزن الآخر. */
-const VERSION = 'v5.0';                                       // raise on every release
+const VERSION = 'v5.1';                                       // raise on every release
 const SCOPE_PATH = new URL(self.registration.scope).pathname; // e.g. /Hijri_cal/ or /Hijri_cal/staging/
 const PREFIX = 'taqweemi:' + SCOPE_PATH + ':';
 const CACHE = PREFIX + VERSION;
