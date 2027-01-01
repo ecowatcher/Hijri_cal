@@ -263,6 +263,8 @@ function icsPrayerCalendar(s,startDt,days,nowMs){
 /* ---------- APK update check (pure helpers for notify.js) ---------- */
 const APK_URL_OK=/^https:\/\/github\.com\/ecowatcher\/Taqweemi\/releases\/download\/[^/]+\/[^/]+\.apk$/;   // the only place an update may come from
 function parseReleaseBuild(tag){const m=/^v[\d.]*?\.(\d+)$/.exec(String(tag||''));return m?parseInt(m[1],10):null;}   // 'v5.0.123' → 123
+// 'https://github.com/ecowatcher/Taqweemi/releases/tag/v5.1.43' → 'v5.1.43' (where releases/latest redirects; this repo only)
+function tagFromReleaseUrl(u){const m=/^https:\/\/github\.com\/ecowatcher\/Taqweemi\/releases\/tag\/(v[\d.]+)\/?$/.exec(String(u||''));return m?m[1]:null;}
 function pickApkAsset(assets){
   const a=(Array.isArray(assets)?assets:[]).filter(x=>x&&/\.apk$/i.test(String(x.name||''))&&APK_URL_OK.test(String(x.browser_download_url||'')))[0];
   return a?a.browser_download_url:null;

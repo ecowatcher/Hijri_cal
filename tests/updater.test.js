@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { load } = require('./helpers');
 
 const { get } = load({ coreOnly: true });
-const parseReleaseBuild = get('parseReleaseBuild'), pickApkAsset = get('pickApkAsset');
+const parseReleaseBuild = get('parseReleaseBuild'), pickApkAsset = get('pickApkAsset'), tagFromReleaseUrl = get('tagFromReleaseUrl');
 
 test('release tag → build number', () => {
   assert.equal(parseReleaseBuild('v5.0.123'), 123);
@@ -24,4 +24,12 @@ test('only an .apk from this repo’s release downloads is accepted', () => {
   assert.equal(pickApkAsset([{ name: 'x.apk', browser_download_url: 'https://github.com/someone/Taqweemi/releases/download/v1/x.apk' }]), null);
   assert.equal(pickApkAsset([{ name: 'x.apk', browser_download_url: 'http://github.com/ecowatcher/Taqweemi/releases/download/v1/x.apk' }]), null);
   assert.equal(pickApkAsset([{ name: 'x.apk', browser_download_url: 'https://github.com/ecowatcher/Taqweemi/releases/download/v1/a/b.apk' }]), null);
+});
+
+test('the tag that releases/latest redirects to is read only from this repo', () => {
+  assert.equal(tagFromReleaseUrl('https://github.com/ecowatcher/Taqweemi/releases/tag/v5.1.43'), 'v5.1.43');
+  assert.equal(tagFromReleaseUrl('https://github.com/ecowatcher/Taqweemi/releases/latest'), null);       // redirect not followed
+  assert.equal(tagFromReleaseUrl('https://github.com/someone/Taqweemi/releases/tag/v9.9.99'), null);
+  assert.equal(tagFromReleaseUrl('https://github.com/ecowatcher/Taqweemi/releases/tag/v5.1.43/../x'), null);
+  assert.equal(tagFromReleaseUrl(undefined), null);
 });
