@@ -1311,7 +1311,7 @@ function openQibla(){closeSheets();showTab('qibla');}
    On launch, when the app comes back to the foreground, and every 30 minutes, read version.json from the site.
    If it lists a newer version than APP_VERSION, show a bar asking to update; "تحديث الآن" refreshes the cache and reloads.
    When publishing a new version: raise APP_VERSION here AND "version" in version.json to the same number. */
-const APP_VERSION='5.1';
+const APP_VERSION='5.2';
 (function(){
   if(location.protocol==='file:')return;
   const num=v=>String(v||'0').split('.').map(x=>parseInt(x,10)||0);

@@ -216,16 +216,31 @@
       if (!force && Date.now() - lastCheck() < 6 * 3600000) return 'skip';
       noteCheck();
       var me = await myBuild(); if (!me || !me.build) return 'skip';  // local/dev build: nothing to compare
+      var tag = null, url = null, limited = false;
       try {
         var r = await fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-        if (r.status === 403 || r.status === 429) return 'ratelimited';   // GitHub's limit for anonymous checks (shared mobile IPs)
-        if (!r.ok) return 'error';
-        var j = await r.json();
-        var build = parseReleaseBuild(j.tag_name); if (build == null) return 'error';
-        var url = pickApkAsset(j.assets);                                 // only an .apk from this repo's releases
-        if (build > Number(me.build) && url) { showApkBar(String(j.tag_name).slice(1), url); return 'update'; }
-        return 'latest';
-      } catch (e) { return 'error'; }
+        limited = r.status === 403 || r.status === 429;                  // GitHub's limit for anonymous API calls (shared mobile IPs)
+        if (r.ok) { var j = await r.json(); tag = j.tag_name; url = pickApkAsset(j.assets); }   // only an .apk from this repo's releases
+      } catch (e) {}
+      if (!tag) {                                   // API refused or failed: read the tag that releases/latest redirects to
+        tag = await latestTagViaPage();
+        url = tag ? 'https://github.com/ecowatcher/Taqweemi/releases/download/' + tag + '/taqweemi.apk' : null;
+      }
+      var build = parseReleaseBuild(tag);
+      if (build == null) return limited ? 'ratelimited' : 'error';
+      if (build > Number(me.build) && url) { showApkBar(String(tag).slice(1), url); return 'update'; }
+      return 'latest';
+    }
+    // github.com/…/releases/latest answers 302 to …/releases/tag/<tag>; the web page has no API limit. Native HTTP, since
+    // github.com pages send no CORS headers; the response url is the page after the redirect.
+    var NativeHttp = (C.registerPlugin ? C.registerPlugin('CapacitorHttp') : (C.Plugins && C.Plugins.CapacitorHttp)) || null;
+    async function latestTagViaPage() {
+      if (!NativeHttp || !NativeHttp.request) return null;
+      try {
+        var r = await NativeHttp.request({ url: 'https://github.com/ecowatcher/Taqweemi/releases/latest', method: 'GET', responseType: 'text' });
+        var h = r && r.headers || {}, loc = h.Location || h.location || '';
+        return tagFromReleaseUrl(r && r.url) || tagFromReleaseUrl(loc);
+      } catch (e) { return null; }
     }
     window.__checkApkUpdate = function () { return checkApkUpdate(true); };   // the «البحث عن تحديث» row in Settings
     function showApkBar(ver, url) {
